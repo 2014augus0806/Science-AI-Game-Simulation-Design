@@ -1,0 +1,4466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Water Guardian: Purification Challenge</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & THEME (Dark Slate Lab Aesthetic, High-Contrast Accents)
+       ===================================================================== */
+    :root {
+      --bg-deep: #070d18;
+      --bg-canvas: #0b1220;
+      --bg-card: #111b2e;
+      --bg-elevated: #17243c;
+      --bg-inset: #0d1627;
+      --border: #253653;
+      --border-strong: #37507a;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.14);
+      --blue: #38bdf8;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --coral: #fb7185;
+      --coral-soft: rgba(251, 113, 133, 0.16);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.15);
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-card: 0 10px 30px rgba(2, 8, 20, 0.45);
+      --shadow-glow: 0 0 22px rgba(34, 211, 238, 0.18);
+      --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.07), transparent 32%),
+        var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.48;
+      overflow-x: hidden;
+    }
+
+    /* Bilingual toggle: hides all Chinese hints cleanly */
+    body.hide-zh .zh {
+      display: none !important;
+    }
+
+    .zh {
+      color: #a5b4fc;
+      font-size: 0.88em;
+      font-weight: 500;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      color: var(--text-primary);
+      transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    [tabindex="0"]:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* =====================================================================
+       APP SHELL, TOP HUD & NAVIGATION TABS
+       ===================================================================== */
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud-bar {
+      background: rgba(17, 27, 46, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #22d3ee 55%, #10b981);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.05rem;
+      margin: 0;
+      letter-spacing: 0.01em;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .brand-text p {
+      margin: 0;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .hud-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .hud-pill .label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .score-val {
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.25s ease;
+    }
+
+    .score-val.bump {
+      transform: scale(1.28);
+      color: #fde68a;
+    }
+
+    .level-val {
+      color: var(--cyan);
+    }
+
+    .lives-wrap {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .life-drop {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .life-drop.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+      background: #1d3050;
+    }
+
+    .icon-btn.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .nav-tab {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
+    }
+
+    .nav-tab:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .nav-tab.active {
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(17, 27, 46, 0.96));
+      box-shadow: var(--shadow-glow);
+    }
+
+    .tab-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .nav-tab.completed .tab-num {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .tab-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #f8fafc;
+    }
+
+    .tab-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-check {
+      margin-left: auto;
+      font-size: 0.85rem;
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    /* =====================================================================
+       SPLIT WORKSPACE (LEFT 60% INTERACTIVE | RIGHT 40% EXPLANATION CARD)
+       ===================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .interactive-pane {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+
+    .view-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    .view-panel.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .panel-header p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .syllabus-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    /* Explanation Card (Right 40%) */
+    .explanation-pane {
+      position: sticky;
+      top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .explain-card {
+      background: linear-gradient(180deg, #132038, #0f192d);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .explain-card.tone-info {
+      border-color: rgba(34, 211, 238, 0.4);
+    }
+
+    .explain-card.tone-success {
+      border-color: rgba(52, 211, 153, 0.65);
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.14);
+    }
+
+    .explain-card.tone-error {
+      border-color: rgba(251, 113, 133, 0.8);
+      box-shadow: 0 10px 30px rgba(244, 63, 94, 0.2);
+      animation: cardShake 0.32s ease;
+    }
+
+    .explain-card.tone-warn {
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 10px 28px rgba(251, 191, 36, 0.12);
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .explain-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .tone-info .explain-badge { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(34,211,238,0.4); }
+    .tone-success .explain-badge { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(52,211,153,0.45); }
+    .tone-error .explain-badge { background: var(--coral-soft); color: var(--coral); border: 1px solid rgba(251,113,133,0.5); }
+    .tone-warn .explain-badge { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251,191,36,0.45); }
+
+    .explain-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.3;
+    }
+
+    .explain-box {
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      line-height: 1.52;
+      color: var(--text-secondary);
+      background: rgba(7, 13, 24, 0.55);
+      border-left: 3px solid var(--cyan);
+    }
+
+    .explain-box.wrong-box {
+      background: rgba(251, 113, 133, 0.1);
+      border-left-color: var(--coral);
+      color: #fecdd3;
+    }
+
+    .explain-box.correct-box {
+      background: rgba(52, 211, 153, 0.1);
+      border-left-color: var(--emerald);
+      color: #d1fae5;
+    }
+
+    .explain-box.hk-box {
+      background: rgba(167, 139, 250, 0.1);
+      border-left-color: var(--violet);
+      color: #ede9fe;
+    }
+
+    .explain-box strong {
+      color: #fff;
+    }
+
+    .box-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      opacity: 0.9;
+    }
+
+    .compare-mini {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .compare-mini th, .compare-mini td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .compare-mini th {
+      background: #172540;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .compare-mini td {
+      background: rgba(7, 13, 24, 0.45);
+      color: var(--text-secondary);
+    }
+
+    .terms-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .term-chip {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .term-chip b {
+      color: #f8fafc;
+    }
+
+    .explain-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Misconception Mastery Card */
+    .mastery-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .mastery-card h3 {
+      margin: 0 0 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .shields-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .shield-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .shield-item.done {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(52, 211, 153, 0.1);
+      color: #ecfdf5;
+    }
+
+    .shield-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #1e2c46;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .shield-item.done .shield-dot {
+      background: var(--emerald);
+      color: #062b1f;
+    }
+
+    /* =====================================================================
+       SHARED BUTTONS, SUB-CARDS, SLIDERS, QUIZZES
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0891b2, #22d3ee);
+      color: #04131c;
+      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #34d399);
+      color: #052217;
+      box-shadow: 0 4px 16px rgba(52, 211, 153, 0.25);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #d97706, #fbbf24);
+      color: #1f1302;
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: #203354;
+    }
+
+    .btn-danger-outline {
+      background: rgba(251, 113, 133, 0.08);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+    }
+
+    .sub-card {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .sub-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .sub-card-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .status-pill.ok {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .status-pill.bad {
+      background: var(--coral-soft);
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+
+    .status-pill.warn {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Sliders */
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-group {
+      flex: 1 1 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #1f2f4d;
+      outline: none;
+      border: 1px solid var(--border);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #04131c;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #04131c;
+      cursor: pointer;
+    }
+
+    /* Quiz Boxes */
+    .quiz-card {
+      background: linear-gradient(135deg, rgba(23, 36, 60, 0.9), rgba(13, 22, 39, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-q {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .quiz-opt {
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: #172742;
+      color: #fff;
+    }
+
+    .quiz-opt.correct {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #ecfdf5;
+    }
+
+    .quiz-opt.wrong {
+      border-color: var(--coral);
+      background: var(--coral-soft);
+      color: #ffe4e6;
+    }
+
+    .opt-letter {
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      background: #1d2d4a;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--cyan);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* =====================================================================
+       LEVEL 1 SPECIFIC: WATER CYCLE SVG + STATES CANVAS + 0.4% BAR
+       ===================================================================== */
+    .svg-stage {
+      width: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0a1426;
+    }
+
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .hotspot {
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+
+    .hotspot:hover {
+      filter: brightness(1.18) drop-shadow(0 0 8px rgba(34,211,238,0.6));
+    }
+
+    .hotspot.kb-focus rect,
+    .hotspot.kb-focus circle,
+    .hotspot.kb-focus ellipse {
+      stroke: #fbbf24 !important;
+      stroke-width: 3.5 !important;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.12); opacity: 0.25; }
+      100% { transform: scale(0.95); opacity: 0.9; }
+    }
+
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.1s infinite ease-in-out;
+    }
+
+    .l1-grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 10px;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 195px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #091322;
+    }
+
+    .canvas-box canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .water-bar-stack {
+      height: 28px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+      background: #0b1629;
+    }
+
+    .wb-salt { width: 97%; background: linear-gradient(90deg, #0c4a6e, #0284c7); }
+    .wb-ice  { width: 2.6%; background: #bae6fd; min-width: 8px; }
+    .wb-fresh { width: 0.4%; background: var(--emerald); min-width: 4px; box-shadow: 0 0 10px var(--emerald); }
+
+    .wb-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .wb-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* =====================================================================
+       LEVEL 2 SPECIFIC: DISSOLVING LAB
+       ===================================================================== */
+    .l2-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .beaker-wrap {
+      position: relative;
+      height: 255px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 25%, #162642, #0a1220);
+    }
+
+    .beaker-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .mini-metric {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+    }
+
+    .mini-metric span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .mini-metric strong {
+      font-size: 0.98rem;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .toggle-pill.on {
+      background: var(--violet-soft);
+      border-color: var(--violet);
+      color: #ede9fe;
+    }
+
+    /* =====================================================================
+       LEVEL 3 SPECIFIC: DRAG & DROP PIPELINE BUILDER
+       ===================================================================== */
+    .pipeline-slots {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      position: relative;
+    }
+
+    .pipe-slot {
+      min-height: 118px;
+      border-radius: var(--radius-md);
+      border: 2px dashed var(--border-strong);
+      background: rgba(11, 20, 36, 0.8);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 5px;
+      text-align: center;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+
+    .pipe-slot.drag-over {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .pipe-slot.slot-ok {
+      border-style: solid;
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.1);
+    }
+
+    .pipe-slot.slot-err {
+      border-style: solid;
+      border-color: var(--coral);
+      background: rgba(251, 113, 133, 0.12);
+    }
+
+    .slot-num {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .pipe-card-tray {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .step-card {
+      background: linear-gradient(160deg, #1b2c49, #132038);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 9px;
+      cursor: grab;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      user-select: none;
+      width: 100%;
+    }
+
+    .step-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    .step-card.selected {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+      background: #1f3354;
+    }
+
+    .step-card.in-slot {
+      cursor: pointer;
+      padding: 6px;
+      text-align: center;
+      align-items: center;
+    }
+
+    .step-card-icon {
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .step-card-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.22;
+    }
+
+    .step-removes {
+      font-size: 0.68rem;
+      color: #bae6fd;
+      background: rgba(14, 165, 233, 0.14);
+      border-radius: 6px;
+      padding: 3px 5px;
+      margin-top: 2px;
+      display: none;
+      line-height: 1.28;
+    }
+
+    .show-removes .step-removes {
+      display: block;
+    }
+
+    .water-clarity-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(90deg, #5c4028, #7c5c3a, #4d7c8a, #0ea5e9, #22d3ee);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    /* =====================================================================
+       LEVEL 4 SPECIFIC: POLLUTION PATROL & CONSERVATION
+       ===================================================================== */
+    .match-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 10px;
+    }
+
+    .match-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .match-btn {
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .match-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: var(--bg-elevated);
+      color: #fff;
+    }
+
+    .match-btn.active-source {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: #fef3c7;
+    }
+
+    .match-btn.matched {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #d1fae5;
+      opacity: 0.9;
+    }
+
+    .match-btn.wrong-flash {
+      border-color: var(--coral);
+      background: var(--coral-soft);
+    }
+
+    .conserve-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .conserve-item {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .conserve-item.selected {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: #fff;
+    }
+
+    .conserve-item.good {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: #d1fae5;
+    }
+
+    .conserve-item.bad {
+      border-color: var(--coral);
+      background: var(--coral-soft);
+      color: #ffe4e6;
+    }
+
+    /* =====================================================================
+       FREE SIMULATION LAB (FIG 2.34 STYLE)
+       ===================================================================== */
+    .lab-bottom-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .plant-stage {
+      cursor: pointer;
+      transition: filter 0.18s ease;
+    }
+
+    .plant-stage:hover rect,
+    .plant-stage:hover path,
+    .plant-stage:hover polygon {
+      filter: brightness(1.18);
+    }
+
+    .plant-stage.selected-stage .stage-frame {
+      stroke: #fbbf24 !important;
+      stroke-width: 3 !important;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55));
+    }
+
+    .output-glass-box {
+      position: relative;
+      height: 155px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #081220;
+    }
+
+    .output-glass-box canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .readout-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .verdict-banner {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .verdict-safe {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .verdict-unsafe {
+      background: var(--coral-soft);
+      border-color: var(--coral);
+      color: #fda4af;
+    }
+
+    .verdict-warn {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* =====================================================================
+       OVERLAYS & MODALS (Start Screen, Out-of-Lives, Final Score)
+       ===================================================================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 10, 20, 0.86);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 780px;
+      background: linear-gradient(170deg, #13213b, #0c1628);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hero-badge {
+      width: 66px;
+      height: 66px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0284c7, #22d3ee 55%, #10b981);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 28px rgba(34, 211, 238, 0.4);
+      flex-shrink: 0;
+    }
+
+    .modal-hero h2 {
+      margin: 0;
+      font-size: clamp(1.4rem, 3vw, 1.95rem);
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      background: linear-gradient(90deg, #f8fafc, #7dd3fc, #6ee7b7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .modal-hero p {
+      margin: 4px 0 0;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .how-box {
+      background: rgba(7, 13, 24, 0.6);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .how-box strong {
+      display: block;
+      color: var(--cyan);
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+    }
+
+    .misconception-preview {
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      font-size: 0.8rem;
+      color: #fef3c7;
+    }
+
+    .misconception-preview ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rating-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #241502;
+      display: grid;
+      place-items: center;
+      font-size: 2.3rem;
+      font-weight: 900;
+      box-shadow: 0 8px 28px rgba(251, 191, 36, 0.38);
+      flex-shrink: 0;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-tile {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-tile span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .stat-tile strong {
+      font-size: 1.35rem;
+      color: #fff;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 1060px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .explanation-pane {
+        position: static;
+      }
+      .nav-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .l1-grid-2, .l2-grid, .match-grid, .lab-bottom-grid, .how-grid, .summary-stats {
+        grid-template-columns: 1fr;
+      }
+      .pipeline-slots {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .conserve-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       START SCREEN OVERLAY
+       ===================================================================== -->
+  <div id="start-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <div class="hero-badge" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+            <path d="M19 4C19 4 7 17.5 7 25a12 12 0 1 0 24 0C31 17.5 19 4 19 4Z" fill="#f8fafc" fill-opacity="0.95"/>
+            <path d="M14 25a5 5 0 0 0 5 5" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="24" cy="21" r="2.2" fill="#10b981"/>
+          </svg>
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <h2 id="start-title">Water Guardian: Purification Challenge</h2>
+          <p>Secondary 1 Integrated Science • Unit 2: Water <span class="zh">（中一綜合科學 • 單元二：水）</span></p>
+        </div>
+      </div>
+
+      <div class="how-grid">
+        <div class="how-box">
+          <strong>1. Play &amp; Simulate <span class="zh">互動模擬</span></strong>
+          Explore 4 sequential levels covering the water cycle, dissolving, Hong Kong's 5-step water treatment plant, and marine pollution control, plus a Free Simulation Lab.
+        </div>
+        <div class="how-box">
+          <strong>2. Scientific Feedback <span class="zh">即時科學解說</span></strong>
+          Every wrong choice reveals a dedicated Scientific Explanation Card on the right explaining <em>what went wrong</em> and the <em>correct science</em>. Protect your 3 water-drop lives!
+        </div>
+        <div class="how-box">
+          <strong>3. Controls <span class="zh">操作方式</span></strong>
+          Click, drag-and-drop (or tap-to-place), and drag sliders. Supports keyboard: <b>← / →</b> to navigate interactive items, <b>Space</b> to trigger/stir, and <b>Esc</b> to close dialogs.
+        </div>
+      </div>
+
+      <div class="misconception-preview">
+        <strong>🎯 Mission: Bust These 3 Common Student Misconceptions! <span class="zh">（打破三個常見迷思）</span></strong>
+        <ul>
+          <li>"Dissolving equals melting" <span class="zh">「溶解等於熔化」</span></li>
+          <li>"Filtered sea water is drinkable" <span class="zh">「過濾後的海水可以飲用」</span></li>
+          <li>"Water cycle means fresh water is unlimited" <span class="zh">「水循環代表淡水取之不盡」</span></li>
+        </ul>
+      </div>
+
+      <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+        <button id="start-zh-toggle" class="icon-btn active" type="button">🌐 Bilingual Hints: ON <span class="zh">中英對照</span></button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="start-lab-btn" class="btn btn-secondary" type="button">🧪 Free Simulation Lab</button>
+          <button id="start-play-btn" class="btn btn-primary" type="button">▶ Start Challenge (Level 1)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       OUT-OF-LIVES RECOVERY MODAL (No alert()/confirm()!)
+       ===================================================================== -->
+  <div id="lives-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lives-title">
+    <div class="modal-card" style="max-width:480px;text-align:center;">
+      <div style="font-size:2.6rem;">💧⚠️</div>
+      <h2 id="lives-title" style="margin:0;color:#fecdd3;">Guardian Shield Depleted!</h2>
+      <p style="margin:0;font-size:0.9rem;color:var(--text-secondary);">
+        Don't worry — every mistake helps build stronger science understanding! Review the explanation card on the right, refill your water-drop lives, and keep going.
+        <span class="zh">（別擔心！從錯誤中學習最重要，檢視右側科學解說後即可補充生命繼續挑戰。）</span>
+      </p>
+      <div class="modal-footer" style="justify-content:center;">
+        <button id="lives-refill-btn" class="btn btn-emerald" type="button">💧 Refill 3 Lives &amp; Continue</button>
+        <button id="lives-restart-btn" class="btn btn-secondary" type="button">↺ Restart All Levels</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       FINAL SCORE / RATING MODAL
+       ===================================================================== -->
+  <div id="summary-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal-card" style="max-width:650px;">
+      <div class="modal-hero">
+        <div class="rating-circle" id="rating-letter">A</div>
+        <div>
+          <h2 id="summary-title">Mission Debriefing</h2>
+          <p id="rating-subtitle">Chief Water Engineer — Outstanding command of Unit 2: Water!</p>
+        </div>
+      </div>
+
+      <div class="summary-stats">
+        <div class="stat-tile">
+          <span>Total Score</span>
+          <strong id="sum-score">0</strong>
+        </div>
+        <div class="stat-tile">
+          <span>Lives Remaining</span>
+          <strong id="sum-lives">3 / 3</strong>
+        </div>
+        <div class="stat-tile">
+          <span>Misconceptions Busted</span>
+          <strong id="sum-misc">0 / 3</strong>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <div class="sub-card-title" style="margin-bottom:6px;">Level Progress <span class="zh">關卡完成度</span></div>
+        <div id="sum-levels-list" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:0.8rem;"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="sum-close-btn" class="btn btn-secondary" type="button">Keep Exploring</button>
+        <button id="sum-lab-btn" class="btn btn-primary" type="button">🧪 Free Simulation Lab</button>
+        <button id="sum-replay-btn" class="btn btn-emerald" type="button">↺ Replay Mission</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN APPLICATION SHELL
+       ===================================================================== -->
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12 2.5 5 10.5 5 15.2a7 7 0 0 0 14 0C19 10.5 12 2.5 12 2.5Z" fill="#f8fafc"/>
+            <path d="M9.5 15.4a2.8 2.8 0 0 0 2.8 2.6" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Water Guardian: Purification Challenge</h1>
+          <p>S1 Integrated Science • Unit 2: Water <span class="zh">（水資源守護者）</span></p>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="hud-pill" aria-live="polite">
+          <span class="label">Score</span>
+          <span id="hud-score" class="score-val">0</span>
+        </div>
+        <div class="hud-pill" aria-live="polite">
+          <span class="label">Lives</span>
+          <span id="hud-lives" class="lives-wrap"></span>
+        </div>
+        <div class="hud-pill">
+          <span class="label">Stage</span>
+          <span id="hud-level" class="level-val">Level 1</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-zh-toggle" class="icon-btn active" type="button" title="Toggle Chinese hints">🌐 中文提示</button>
+        <button id="btn-sound-toggle" class="icon-btn active" type="button" title="Toggle sound effects">🔊 SFX</button>
+        <button id="btn-help" class="icon-btn" type="button" title="How to play">❓ Help</button>
+        <button id="btn-summary" class="icon-btn" type="button" title="View Score & Rating">🏆 Score</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Game Levels and Simulation Lab">
+      <button class="nav-tab active" data-view="l1" type="button">
+        <span class="tab-num">1</span>
+        <span class="tab-meta">
+          <span class="tab-title">Water Cycle &amp; States</span>
+          <span class="tab-sub">2.1 • ~0.4% fresh water</span>
+        </span>
+        <span class="tab-check" data-check="l1"></span>
+      </button>
+      <button class="nav-tab" data-view="l2" type="button">
+        <span class="tab-num">2</span>
+        <span class="tab-meta">
+          <span class="tab-title">Dissolving Lab</span>
+          <span class="tab-sub">2.2 • Dissolving vs melting</span>
+        </span>
+        <span class="tab-check" data-check="l2"></span>
+      </button>
+      <button class="nav-tab" data-view="l3" type="button">
+        <span class="tab-num">3</span>
+        <span class="tab-meta">
+          <span class="tab-title">Purification Builder</span>
+          <span class="tab-sub">2.3–2.5 • 5 HK steps</span>
+        </span>
+        <span class="tab-check" data-check="l3"></span>
+      </button>
+      <button class="nav-tab" data-view="l4" type="button">
+        <span class="tab-num">4</span>
+        <span class="tab-meta">
+          <span class="tab-title">Pollution Patrol</span>
+          <span class="tab-sub">2.6 • HATS &amp; conservation</span>
+        </span>
+        <span class="tab-check" data-check="l4"></span>
+      </button>
+      <button class="nav-tab" data-view="lab" type="button">
+        <span class="tab-num">🧪</span>
+        <span class="tab-meta">
+          <span class="tab-title">Free Simulation Lab</span>
+          <span class="tab-sub">Fig 2.34 • Sea water challenge</span>
+        </span>
+        <span class="tab-check" data-check="lab"></span>
+      </button>
+    </nav>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <!-- LEFT 60%: INTERACTIVE AREA -->
+      <section class="interactive-pane">
+
+        <!-- ======================= LEVEL 1 ======================= -->
+        <div id="view-l1" class="view-panel active">
+          <div class="panel-header">
+            <div>
+              <h2>Level 1: Water Cycle &amp; States <span class="zh">水循環與水的三態</span></h2>
+              <p>Click the 3 highlighted spots in the cycle (or use <b>←/→ + Space</b>) and drag temperature to see all 3 states of water.</p>
+            </div>
+            <span class="syllabus-chip">Sec 2.1 &amp; 2.6</span>
+          </div>
+
+          <!-- Animated SVG Water Cycle Diagram -->
+          <div class="svg-stage">
+            <svg id="wc-svg" viewBox="0 0 680 250" role="img" aria-label="Interactive water cycle diagram">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0b1f3d"/>
+                  <stop offset="100%" stop-color="#173a63"/>
+                </linearGradient>
+                <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0284c7"/>
+                  <stop offset="100%" stop-color="#082f49"/>
+                </linearGradient>
+                <linearGradient id="mtnGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#334155"/>
+                  <stop offset="100%" stop-color="#1e293b"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Sky -->
+              <rect width="680" height="250" fill="url(#skyGrad)"/>
+
+              <!-- Sun -->
+              <g id="wc-sun">
+                <circle cx="92" cy="56" r="28" fill="#fbbf24" opacity="0.22" class="pulse-ring"/>
+                <circle cx="92" cy="56" r="21" fill="#fbbf24"/>
+                <g stroke="#fde68a" stroke-width="2.5" stroke-linecap="round">
+                  <line x1="92" y1="24" x2="92" y2="16"/>
+                  <line x1="92" y1="88" x2="92" y2="96"/>
+                  <line x1="60" y1="56" x2="52" y2="56"/>
+                  <line x1="124" y1="56" x2="132" y2="56"/>
+                  <line x1="70" y1="34" x2="64" y2="28"/>
+                  <line x1="114" y1="78" x2="120" y2="84"/>
+                  <line x1="70" y1="78" x2="64" y2="84"/>
+                  <line x1="114" y1="34" x2="120" y2="28"/>
+                </g>
+              </g>
+
+              <!-- Mountains & Ice Cap + Reservoir -->
+              <polygon points="365,205 470,62 565,205" fill="url(#mtnGrad)"/>
+              <polygon points="470,62 440,104 462,98 475,108 498,103" fill="#e0f2fe"/>
+              <text x="470" y="128" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="700">Ice caps (~2.6%)</text>
+              <polygon points="500,205 595,88 680,192 680,250 500,250" fill="#1e293b"/>
+
+              <!-- River / Reservoir -->
+              <path d="M460,152 Q430,174 398,195 Q365,205 325,202" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round"/>
+              <ellipse cx="422" cy="187" rx="34" ry="11" fill="#10b981"/>
+              <text x="422" y="218" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">HK Reservoir &amp; Rivers (~0.4%)</text>
+
+              <!-- Ground base -->
+              <rect x="330" y="200" width="350" height="50" fill="#0f291e" opacity="0.55"/>
+
+              <!-- Ocean / Sea -->
+              <path d="M0,188 Q65,176 130,188 T260,188 T360,194 L360,250 L0,250 Z" fill="url(#seaGrad)"/>
+              <text x="155" y="226" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="800">Sea / Ocean (~97% Salt Water)</text>
+
+              <!-- Animation Layer for Vapour / Droplets / Rain -->
+              <g id="wc-anim-layer"></g>
+
+              <!-- Flow guide curved dashed arrows -->
+              <path d="M165,168 Q170,118 228,82" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 5" opacity="0.7"/>
+              <path d="M312,62 Q356,56 392,66" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 5" opacity="0.7"/>
+              <path d="M450,94 Q444,128 430,158" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="5 5" opacity="0.7"/>
+
+              <!-- HOTSPOT 1: Evaporation -->
+              <g class="hotspot" id="hs-evap" data-stage="evap" tabindex="0" role="button" aria-label="Trigger Evaporation">
+                <rect x="86" y="132" width="136" height="44" rx="12" fill="rgba(14,165,233,0.22)" stroke="#22d3ee" stroke-width="2"/>
+                <text x="154" y="151" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1. Evaporation ↑</text>
+                <text x="154" y="167" text-anchor="middle" fill="#bae6fd" font-size="10">Click to warm sea</text>
+              </g>
+
+              <!-- HOTSPOT 2: Condensation Cloud -->
+              <g class="hotspot" id="hs-cond" data-stage="cond" tabindex="0" role="button" aria-label="Trigger Condensation">
+                <g transform="translate(260,55)">
+                  <ellipse cx="0" cy="6" rx="58" ry="24" fill="#cbd5e1" opacity="0.92" stroke="#38bdf8" stroke-width="2"/>
+                  <circle cx="-24" cy="-6" r="19" fill="#e2e8f0"/>
+                  <circle cx="4" cy="-12" r="24" fill="#f1f5f9"/>
+                  <circle cx="30" cy="-2" r="17" fill="#cbd5e1"/>
+                </g>
+                <text x="260" y="54" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="900">2. Condensation</text>
+                <text x="260" y="69" text-anchor="middle" fill="#1e3a5f" font-size="9.5" font-weight="700">Click to cool vapour</text>
+              </g>
+
+              <!-- HOTSPOT 3: Precipitation Rain Cloud -->
+              <g class="hotspot" id="hs-rain" data-stage="rain" tabindex="0" role="button" aria-label="Trigger Precipitation">
+                <g transform="translate(425,68)">
+                  <ellipse cx="0" cy="6" rx="56" ry="22" fill="#475569" stroke="#34d399" stroke-width="2"/>
+                  <circle cx="-22" cy="-5" r="17" fill="#64748b"/>
+                  <circle cx="5" cy="-11" r="21" fill="#64748b"/>
+                  <circle cx="28" cy="-1" r="15" fill="#475569"/>
+                </g>
+                <text x="425" y="66" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="800">3. Precipitation ↓</text>
+                <text x="425" y="80" text-anchor="middle" fill="#a7f3d0" font-size="9.5" font-weight="700">Click for rain</text>
+              </g>
+
+              <!-- Ground status text -->
+              <rect x="520" y="16" width="146" height="44" rx="10" fill="rgba(7,13,24,0.72)" stroke="#334155"/>
+              <text x="593" y="34" text-anchor="middle" fill="#22d3ee" font-size="10" font-weight="800">CYCLE CHECKLIST</text>
+              <text id="wc-status-txt" x="593" y="50" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">0 / 3 triggered</text>
+            </svg>
+          </div>
+
+          <!-- Quick Cycle Stage Buttons -->
+          <div class="control-row" style="justify-content:space-between;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn btn-secondary btn-sm wc-btn" data-stage="evap" type="button">☀️ Trigger Evaporation <span class="zh">蒸發</span></button>
+              <button class="btn btn-secondary btn-sm wc-btn" data-stage="cond" type="button">☁️ Trigger Condensation <span class="zh">凝結</span></button>
+              <button class="btn btn-secondary btn-sm wc-btn" data-stage="rain" type="button">🌧️ Trigger Rain <span class="zh">降水</span></button>
+            </div>
+            <span id="l1-states-badge" class="status-pill">States explored: 0 / 3</span>
+          </div>
+
+          <!-- Particle States Simulator + Earth's Water Distribution -->
+          <div class="l1-grid-2">
+            <div class="sub-card">
+              <div class="sub-card-head">
+                <div class="sub-card-title">🌡️ Particle State Chamber <span class="zh">三態粒子</span></div>
+                <span id="l1-state-pill" class="status-pill ok">Liquid — Water (液體)</span>
+              </div>
+              <div class="canvas-box">
+                <canvas id="canvas-states" aria-label="Particle simulation of water states"></canvas>
+              </div>
+              <div class="slider-group" style="margin-top:8px;">
+                <div class="slider-label">
+                  <span>Temperature <span class="zh">溫度</span></span>
+                  <span id="l1-temp-label" style="color:var(--cyan);">25 °C</span>
+                </div>
+                <input id="l1-temp-slider" type="range" min="-20" max="120" value="25" step="1" aria-label="Water temperature in Celsius" />
+                <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:var(--text-muted);">
+                  <span>-20 °C (Ice)</span>
+                  <span>0 °C</span>
+                  <span>100 °C (Steam)</span>
+                  <span>120 °C</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sub-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div>
+                <div class="sub-card-head">
+                  <div class="sub-card-title">🌍 All Water on Earth <span class="zh">全球水資源</span></div>
+                  <span class="status-pill warn">Only ~0.4% usable!</span>
+                </div>
+                <p style="margin:0 0 8px;font-size:0.77rem;color:var(--text-secondary);">
+                  Look closely at that tiny green sliver on the right — that is <strong>all</strong> easily accessible fresh water in rivers, lakes &amp; reservoirs!
+                </p>
+                <div class="water-bar-stack" role="img" aria-label="97% ocean salt water, 2.6% ice caps and deep groundwater, 0.4% usable fresh water">
+                  <div class="wb-salt" title="97% Salty Sea Water"></div>
+                  <div class="wb-ice" title="2.6% Ice Caps, Glaciers & Deep Groundwater"></div>
+                  <div class="wb-fresh" title="0.4% Usable Fresh Water"></div>
+                </div>
+                <div class="wb-legend">
+                  <span><i class="wb-dot" style="background:#0284c7;"></i>97% Salt Water <span class="zh">鹹水</span></span>
+                  <span><i class="wb-dot" style="background:#bae6fd;"></i>2.6% Ice / Deep GW <span class="zh">冰川及地下水</span></span>
+                  <span><i class="wb-dot" style="background:#34d399;"></i><strong>~0.4% Usable Fresh</strong> <span class="zh">可用淡水</span></span>
+                </div>
+              </div>
+
+              <!-- Quick Misconception #3 Quiz -->
+              <div class="quiz-card" id="l1-quiz">
+                <p class="quiz-q">⚡ Check: Since the water cycle never stops, is fresh water unlimited? <span class="zh">淡水是否取之不盡？</span></p>
+                <div class="quiz-options">
+                  <button class="quiz-opt" data-q="m3" data-val="wrong1" type="button">
+                    <span class="opt-letter">A</span>
+                    <span>Yes! Rain keeps falling endlessly, so we never run out of fresh water.</span>
+                  </button>
+                  <button class="quiz-opt" data-q="m3" data-val="correct" type="button">
+                    <span class="opt-letter">B</span>
+                    <span>No! Only ~0.4% of Earth's water is usable fresh water — pollution and demand make it very limited.</span>
+                  </button>
+                  <button class="quiz-opt" data-q="m3" data-val="wrong2" type="button">
+                    <span class="opt-letter">C</span>
+                    <span>Yes, because clouds turn all salty sea water into clean drinking water directly in our taps.</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================= LEVEL 2 ======================= -->
+        <div id="view-l2" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Level 2: Dissolving Lab <span class="zh">溶解實驗室</span></h2>
+              <p>Add sugar, tune temperature &amp; stirring, then zoom in to see <strong>solute</strong> particles dispersing <strong>between solvent</strong> particles.</p>
+            </div>
+            <span class="syllabus-chip">Sec 2.2 • Misconception #1</span>
+          </div>
+
+          <div class="l2-grid">
+            <div class="sub-card" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="sub-card-head" style="margin:0;">
+                <div class="sub-card-title">🧪 Sugar + Water Beaker (10 mL) <span class="zh">糖水燒杯</span></div>
+                <button id="l2-zoom-btn" class="toggle-pill" type="button">🔍 Microscopic Zoom: OFF</button>
+              </div>
+              <div class="beaker-wrap">
+                <canvas id="canvas-dissolve" aria-label="Sugar dissolving simulation beaker"></canvas>
+              </div>
+              <div class="control-row" style="justify-content:space-between;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="l2-add-sugar" class="btn btn-primary btn-sm" type="button">+ Add 10g Sugar <span class="zh">加糖</span></button>
+                  <button id="l2-stir-boost" class="btn btn-amber btn-sm" type="button">🥄 Swirl (Space)</button>
+                  <button id="l2-reset-beaker" class="btn btn-secondary btn-sm" type="button">↺ Reset</button>
+                </div>
+                <span id="l2-sat-badge" class="status-pill">Ready</span>
+              </div>
+            </div>
+
+            <div class="sub-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div class="slider-group">
+                  <div class="slider-label">
+                    <span>Water Temp <span class="zh">水溫</span></span>
+                    <span id="l2-temp-val" style="color:var(--amber);">20 °C</span>
+                  </div>
+                  <input id="l2-temp-slider" type="range" min="10" max="90" value="20" step="5" />
+                </div>
+                <div class="slider-group">
+                  <div class="slider-label">
+                    <span>Stirring Speed <span class="zh">攪拌速度</span></span>
+                    <span id="l2-stir-val" style="color:var(--cyan);">Slow (1)</span>
+                  </div>
+                  <input id="l2-stir-slider" type="range" min="0" max="3" value="1" step="1" />
+                </div>
+
+                <div class="metric-grid">
+                  <div class="mini-metric">
+                    <span>Sugar Added</span>
+                    <strong id="l2-added">0 g</strong>
+                  </div>
+                  <div class="mini-metric">
+                    <span>Max Solubility</span>
+                    <strong id="l2-max-sol" style="color:var(--cyan);">20 g</strong>
+                  </div>
+                  <div class="mini-metric">
+                    <span>Dissolved</span>
+                    <strong id="l2-dissolved" style="color:var(--emerald);">0 g</strong>
+                  </div>
+                  <div class="mini-metric">
+                    <span>Undissolved</span>
+                    <strong id="l2-undissolved" style="color:var(--amber);">0 g</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mini SVG Solubility Curve -->
+              <div style="background:#081120;border:1px solid var(--border);border-radius:10px;padding:7px;">
+                <div style="font-size:0.68rem;font-weight:700;color:var(--text-muted);margin-bottom:3px;">Solubility vs Temp (g / 10 mL water)</div>
+                <svg id="l2-curve-svg" viewBox="0 0 220 78" style="width:100%;height:auto;display:block;">
+                  <line x1="22" y1="64" x2="210" y2="64" stroke="#334155" stroke-width="1"/>
+                  <line x1="22" y1="8" x2="22" y2="64" stroke="#334155" stroke-width="1"/>
+                  <path d="M22,50 Q90,44 135,34 T205,12" fill="none" stroke="#22d3ee" stroke-width="2.2"/>
+                  <circle id="l2-curve-dot" cx="45" cy="48" r="5" fill="#fbbf24" stroke="#081120" stroke-width="1.5"/>
+                  <text x="24" y="75" fill="#94a3b8" font-size="8">10°C</text>
+                  <text x="190" y="75" fill="#94a3b8" font-size="8">90°C</text>
+                  <text x="2" y="15" fill="#94a3b8" font-size="7.5">42g</text>
+                  <text x="2" y="54" fill="#94a3b8" font-size="7.5">19g</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two-Part Quiz for Level 2 -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
+            <div class="quiz-card">
+              <p class="quiz-q">Q1 (Core Misconception): "Sugar disappeared in warm water because it <em>melted</em>!" Correct? <span class="zh">糖消失是因為熔化嗎？</span></p>
+              <div class="quiz-options">
+                <button class="quiz-opt" data-q="m1" data-val="wrong1" type="button">
+                  <span class="opt-letter">A</span>
+                  <span>Yes — warm water heats and melts sugar crystals into liquid sugar.</span>
+                </button>
+                <button class="quiz-opt" data-q="m1" data-val="correct" type="button">
+                  <span class="opt-letter">B</span>
+                  <span>No — dissolving is a physical process where sugar particles disperse between water particles (no melting!).</span>
+                </button>
+                <button class="quiz-opt" data-q="m1" data-val="wrong2" type="button">
+                  <span class="opt-letter">C</span>
+                  <span>No — sugar undergoes a chemical reaction and disappears forever.</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="quiz-card">
+              <p class="quiz-q">Q2: At constant temperature (20 °C), stirring faster changes what? <span class="zh">固定溫度攪拌會改變什麼？</span></p>
+              <div class="quiz-options">
+                <button class="quiz-opt" data-q="l2q2" data-val="wrong1" type="button">
+                  <span class="opt-letter">A</span>
+                  <span>It increases the maximum solubility so way more sugar can dissolve.</span>
+                </button>
+                <button class="quiz-opt" data-q="l2q2" data-val="correct" type="button">
+                  <span class="opt-letter">B</span>
+                  <span>It speeds up the rate of dissolving, while max solubility stays the same.</span>
+                </button>
+                <button class="quiz-opt" data-q="l2q2" data-val="wrong2" type="button">
+                  <span class="opt-letter">C</span>
+                  <span>It turns the sugar into water vapour.</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================= LEVEL 3 ======================= -->
+        <div id="view-l3" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Level 3: Purification Builder <span class="zh">香港濾水廠工序重組</span></h2>
+              <p>Drag &amp; drop (or click card → click slot) to arrange the <strong>5 key Hong Kong water treatment steps</strong> in order.</p>
+            </div>
+            <span class="syllabus-chip">Sec 2.3 – 2.5</span>
+          </div>
+
+          <div class="sub-card" id="l3-builder-area">
+            <div class="sub-card-head">
+              <div class="sub-card-title">💧 Input: Dongjiang Water (70–80%) + HK Rainwater (20–30%) <span class="zh">東江水＋雨水</span></div>
+              <button id="l3-removes-toggle" class="toggle-pill" type="button">👁️ Show "What each step removes": OFF</button>
+            </div>
+
+            <div class="water-clarity-strip">
+              <span>RAW WATER (Mud, leaves, germs)</span>
+              <span>➔ 1 ➔ 2 ➔ 3 ➔ 4 ➔ 5 ➔</span>
+              <span>TAP WATER (Clean &amp; safe)</span>
+            </div>
+
+            <!-- 5 Pipeline Drop Slots -->
+            <div class="pipeline-slots" id="l3-slots" style="margin-top:10px;"></div>
+
+            <div class="control-row" style="justify-content:space-between;margin-top:10px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="l3-test-btn" class="btn btn-primary" type="button">▶ Test Pipeline Flow</button>
+                <button id="l3-reset-btn" class="btn btn-secondary btn-sm" type="button">↺ Shuffle &amp; Reset</button>
+              </div>
+              <span id="l3-status-pill" class="status-pill">Place all 5 steps</span>
+            </div>
+          </div>
+
+          <!-- Tray of Step Cards -->
+          <div class="sub-card" id="l3-tray-wrap">
+            <div class="sub-card-head" style="margin-bottom:6px;">
+              <div class="sub-card-title">Available Treatment Steps <span class="zh">可用淨水步驟</span></div>
+              <span style="font-size:0.74rem;color:var(--text-muted);">Click a card then click a slot, OR drag directly!</span>
+            </div>
+            <div class="pipe-card-tray" id="l3-tray"></div>
+          </div>
+
+          <!-- Bonus Filtration vs Distillation Check -->
+          <div class="quiz-card">
+            <p class="quiz-q">⚡ Bonus Check: If salty <strong>sea water</strong> entered Hong Kong's 5-step plant above, would sand filtration remove the dissolved salt? <span class="zh">砂過濾可除去海水的鹽嗎？</span></p>
+            <div class="quiz-options">
+              <button class="quiz-opt" data-q="l3salt" data-val="wrong1" type="button">
+                <span class="opt-letter">A</span>
+                <span>Yes! Sand and gravel layers filter out salt and make sea water drinkable.</span>
+              </button>
+              <button class="quiz-opt" data-q="l3salt" data-val="correct" type="button">
+                <span class="opt-letter">B</span>
+                <span>No! Filtration only removes insoluble impurities. Dissolved salt needs distillation or reverse osmosis.</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================= LEVEL 4 ======================= -->
+        <div id="view-l4" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Level 4: Pollution Patrol <span class="zh">污染巡邏與節約用水</span></h2>
+              <p>Click a pollution source in Victoria Harbour (or below), match its harmful effect, and pick smart Hong Kong water-saving actions.</p>
+            </div>
+            <span class="syllabus-chip">Sec 2.6 • HATS</span>
+          </div>
+
+          <!-- Interactive Victoria Harbour Scene SVG -->
+          <div class="svg-stage">
+            <svg id="harbour-svg" viewBox="0 0 680 215" role="img" aria-label="Hong Kong Victoria Harbour pollution scene">
+              <defs>
+                <linearGradient id="hkSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0f172a"/>
+                  <stop offset="100%" stop-color="#1e3a5f"/>
+                </linearGradient>
+                <linearGradient id="hkSea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0369a1"/>
+                  <stop offset="100%" stop-color="#082f49"/>
+                </linearGradient>
+              </defs>
+              <rect width="680" height="215" fill="url(#hkSky)"/>
+
+              <!-- HK Skyline silhouettes -->
+              <g fill="#172554" opacity="0.9">
+                <rect x="20" y="55" width="32" height="70"/>
+                <rect x="58" y="34" width="28" height="91"/>
+                <rect x="92" y="64" width="36" height="61"/>
+                <rect x="134" y="42" width="24" height="83"/>
+                <rect x="515" y="48" width="34" height="77"/>
+                <rect x="556" y="66" width="42" height="59"/>
+                <rect x="606" y="38" width="32" height="87"/>
+                <rect x="644" y="72" width="26" height="53"/>
+              </g>
+              <!-- Glowing tiny windows -->
+              <g fill="#fde68a" opacity="0.5">
+                <rect x="66" y="44" width="4" height="4"/><rect x="74" y="44" width="4" height="4"/>
+                <rect x="66" y="56" width="4" height="4"/><rect x="74" y="68" width="4" height="4"/>
+                <rect x="524" y="58" width="4" height="4"/><rect x="534" y="70" width="4" height="4"/>
+                <rect x="615" y="50" width="5" height="4"/><rect x="625" y="62" width="5" height="4"/>
+              </g>
+
+              <!-- Land / Pier + HATS station -->
+              <rect x="0" y="114" width="210" height="20" fill="#334155"/>
+              <rect x="495" y="114" width="185" height="20" fill="#334155"/>
+
+              <!-- HATS Badge Building -->
+              <g id="hats-building" style="cursor:pointer;">
+                <rect x="525" y="88" width="128" height="32" rx="7" fill="#065f46" stroke="#34d399" stroke-width="1.8"/>
+                <text x="589" y="102" text-anchor="middle" fill="#ecfdf5" font-size="9.5" font-weight="800">HATS • Stonecutters</text>
+                <text x="589" y="114" text-anchor="middle" fill="#a7f3d0" font-size="8">Click to learn 淨化海港計劃</text>
+              </g>
+
+              <!-- Sea -->
+              <rect x="0" y="128" width="680" height="87" fill="url(#hkSea)"/>
+
+              <!-- Source 1: Waste water pipe + murky plume -->
+              <g class="hotspot" data-psrc="waste" id="psvg-waste" tabindex="0" role="button" aria-label="Waste water source">
+                <rect x="44" y="112" width="38" height="14" rx="3" fill="#64748b"/>
+                <ellipse id="plume-waste" cx="95" cy="152" rx="52" ry="18" fill="#84cc16" opacity="0.62"/>
+                <rect x="26" y="168" width="126" height="28" rx="9" fill="rgba(7,13,24,0.82)" stroke="#a3e635" stroke-width="1.8"/>
+                <text x="89" y="186" text-anchor="middle" fill="#ecfccb" font-size="11" font-weight="800">🏭 Waste Water</text>
+              </g>
+
+              <!-- Source 2: Solid waste / Plastic litter -->
+              <g class="hotspot" data-psrc="solid" id="psvg-solid" tabindex="0" role="button" aria-label="Solid waste litter source">
+                <g id="plume-solid">
+                  <rect x="264" y="142" width="18" height="10" rx="3" fill="#f8fafc" transform="rotate(-14 273 147)"/>
+                  <rect x="292" y="136" width="14" height="19" rx="4" fill="#38bdf8" opacity="0.85" transform="rotate(24 299 145)"/>
+                  <circle cx="326" cy="146" r="7" fill="#fb7185" opacity="0.85"/>
+                </g>
+                <rect x="234" y="168" width="132" height="28" rx="9" fill="rgba(7,13,24,0.82)" stroke="#fb7185" stroke-width="1.8"/>
+                <text x="300" y="186" text-anchor="middle" fill="#ffe4e6" font-size="11" font-weight="800">🥤 Solid Waste</text>
+              </g>
+
+              <!-- Source 3: Oil spill tanker -->
+              <g class="hotspot" data-psrc="oil" id="psvg-oil" tabindex="0" role="button" aria-label="Oil spill source">
+                <polygon points="405,126 485,126 474,142 414,142" fill="#475569" stroke="#cbd5e1" stroke-width="1"/>
+                <rect x="424" y="114" width="24" height="12" fill="#ef4444"/>
+                <ellipse id="plume-oil" cx="448" cy="150" rx="52" ry="12" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+                <rect x="394" y="168" width="122" height="28" rx="9" fill="rgba(7,13,24,0.82)" stroke="#fbbf24" stroke-width="1.8"/>
+                <text x="455" y="186" text-anchor="middle" fill="#fef3c7" font-size="11" font-weight="800">🛢️ Oil Spill</text>
+              </g>
+
+              <!-- Happy Fish / Clean Badge -->
+              <text id="hk-clean-msg" x="598" y="185" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="800">0 / 3 cleaned</text>
+            </svg>
+          </div>
+
+          <!-- Match Pollution Source to Harmful Effect -->
+          <div class="sub-card">
+            <div class="sub-card-head">
+              <div class="sub-card-title">Step A: Match Pollution Source → Harmful Effect <span class="zh">污染源與禍害配對</span></div>
+              <span id="l4-match-pill" class="status-pill">Select a source</span>
+            </div>
+            <div class="match-grid">
+              <div class="match-col" id="l4-sources">
+                <button class="match-btn" data-psrc="waste" type="button"><span>🏭</span><span><b>Waste Water / Sewage</b> <span class="zh">污水</span><br><small style="color:var(--text-muted)">Detergents, fertilizers, heavy metals</small></span></button>
+                <button class="match-btn" data-psrc="solid" type="button"><span>🥤</span><span><b>Solid Waste / Littering</b> <span class="zh">固體廢物</span><br><small style="color:var(--text-muted)">Plastic bottles, bags, foam boxes</small></span></button>
+                <button class="match-btn" data-psrc="oil" type="button"><span>🛢️</span><span><b>Oil Spill</b> <span class="zh">漏油</span><br><small style="color:var(--text-muted)">Leaks from tankers &amp; cargo ships</small></span></button>
+              </div>
+              <div class="match-col" id="l4-effects">
+                <button class="match-btn" data-peff="oil" type="button"><span>🪶</span><span>Coats seabird feathers (can't fly or keep warm); blocks sunlight &amp; oxygen entering the sea.</span></button>
+                <button class="match-btn" data-peff="waste" type="button"><span>🦠</span><span>Triggers algal blooms / red tide; bacteria consume oxygen so fish suffocate; poisons food chain.</span></button>
+                <button class="match-btn" data-peff="solid" type="button"><span>🐢</span><span>Marine animals choke, get tangled, or swallow plastic mistaking it for food; spoils beaches.</span></button>
+                <button class="match-btn" data-peff="decoy" type="button"><span>✨</span><span>Harmlessly turns salty sea water into clean drinking water automatically.</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Part B: Conservation Selector -->
+          <div class="sub-card">
+            <div class="sub-card-head">
+              <div class="sub-card-title">Step B: Select the 4 Smart Water-Saving Actions <span class="zh">選出 4 個節約用水好習慣</span></div>
+              <button id="l4-check-save-btn" class="btn btn-emerald btn-sm" type="button">Check My Choices</button>
+            </div>
+            <div class="conserve-grid" id="l4-conserve-grid">
+              <button class="conserve-item" data-cid="c1" data-good="true" type="button">🚿 Take shorter showers instead of full baths</button>
+              <button class="conserve-item" data-cid="c2" data-good="false" type="button">🚰 Leave tap running while brushing teeth</button>
+              <button class="conserve-item" data-cid="c3" data-good="true" type="button">🚽 Use HK's seawater flushing / dual-flush</button>
+              <button class="conserve-item" data-cid="c4" data-good="true" type="button">🔧 Fix dripping taps promptly</button>
+              <button class="conserve-item" data-cid="c5" data-good="false" type="button">👕 Run washing machine for just 2 shirts</button>
+              <button class="conserve-item" data-cid="c6" data-good="true" type="button">🥬 Reuse veggie-wash water for plants</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================= FREE SIMULATION LAB ======================= -->
+        <div id="view-lab" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Free Simulation Lab: HK Water Treatment Plant <span class="zh">香港濾水廠模擬實驗室</span></h2>
+              <p>Fig 2.34-style interactive plant! Click any stage to inspect it, adjust chemicals, or launch the <strong>Sea Water Challenge</strong>.</p>
+            </div>
+            <span class="syllabus-chip">Fig 2.34 • Misconception #2</span>
+          </div>
+
+          <!-- Source Mode Switcher -->
+          <div class="control-row" style="justify-content:space-between;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="lab-src-fresh" class="btn btn-primary btn-sm" type="button">💧 Fresh Input (Dongjiang + Rain)</button>
+              <button id="lab-src-sea" class="btn btn-danger-outline btn-sm" type="button">🌊 Try to Make Sea Water Drinkable!</button>
+            </div>
+            <button id="lab-distill-toggle" class="toggle-pill" type="button">⚗️ Distillation Unit: OFF</button>
+          </div>
+
+          <!-- Full Interactive Plant Flow Diagram (SVG) -->
+          <div class="svg-stage">
+            <svg id="plant-svg" viewBox="0 0 760 198" role="img" aria-label="Full Hong Kong water treatment plant flow diagram">
+              <rect width="760" height="198" fill="#091324"/>
+
+              <!-- Pipe connectors -->
+              <g id="plant-pipes" stroke="#22d3ee" stroke-width="5" fill="none" opacity="0.85">
+                <line x1="88" y1="88" x2="108" y2="88"/>
+                <line x1="176" y1="88" x2="196" y2="88"/>
+                <line x1="274" y1="88" x2="294" y2="88"/>
+                <line x1="392" y1="88" x2="412" y2="88"/>
+                <line x1="498" y1="88" x2="518" y2="88"/>
+                <line x1="604" y1="88" x2="624" y2="88"/>
+                <path d="M674,126 L674,158 L700,158"/>
+              </g>
+
+              <!-- Source -->
+              <g class="plant-stage selected-stage" data-stage="source">
+                <rect class="stage-frame" x="12" y="48" width="76" height="80" rx="10" fill="#172a46" stroke="#38bdf8" stroke-width="2"/>
+                <text x="50" y="74" text-anchor="middle" fill="#fff" font-size="10" font-weight="800" id="svg-src-lbl">RAW</text>
+                <text x="50" y="88" text-anchor="middle" fill="#7dd3fc" font-size="8.5" id="svg-src-sub">Dongjiang</text>
+                <text x="50" y="100" text-anchor="middle" fill="#7dd3fc" font-size="8.5" id="svg-src-sub2">+ Rain</text>
+                <text x="50" y="117" text-anchor="middle" fill="#fde68a" font-size="8" font-weight="700" id="svg-salt-tag">0.01% salt</text>
+              </g>
+
+              <!-- Screens -->
+              <g class="plant-stage" data-stage="screens">
+                <rect class="stage-frame" x="108" y="48" width="68" height="80" rx="10" fill="#172a46" stroke="#38bdf8" stroke-width="2"/>
+                <g stroke="#94a3b8" stroke-width="2">
+                  <line x1="128" y1="58" x2="128" y2="112"/>
+                  <line x1="142" y1="58" x2="142" y2="112"/>
+                  <line x1="156" y1="58" x2="156" y2="112"/>
+                </g>
+                <text x="142" y="123" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="800">1. Screens</text>
+              </g>
+
+              <!-- Alum & Rapid Mix -->
+              <g class="plant-stage" data-stage="alum">
+                <rect class="stage-frame" x="196" y="48" width="78" height="80" rx="10" fill="#172a46" stroke="#38bdf8" stroke-width="2"/>
+                <text x="235" y="64" text-anchor="middle" fill="#fbbf24" font-size="8.5" font-weight="800">+ Alum &amp; Lime</text>
+                <circle cx="235" cy="90" r="14" fill="rgba(56,189,248,0.2)" stroke="#38bdf8" stroke-width="1.6"/>
+                <line x1="226" y1="90" x2="244" y2="90" stroke="#e2e8f0" stroke-width="2"/>
+                <line x1="235" y1="81" x2="235" y2="99" stroke="#e2e8f0" stroke-width="2"/>
+                <text x="235" y="123" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="800">2. Rapid Mix</text>
+              </g>
+
+              <!-- Sedimentation -->
+              <g class="plant-stage" data-stage="sediment">
+                <rect class="stage-frame" x="294" y="48" width="98" height="80" rx="10" fill="#172a46" stroke="#38bdf8" stroke-width="2"/>
+                <rect id="svg-sed-water" x="300" y="60" width="86" height="40" rx="4" fill="#0369a1" opacity="0.72"/>
+                <rect x="300" y="98" width="86" height="12" rx="2" fill="#78350f"/>
+                <circle cx="322" cy="94" r="3" fill="#a16207"/>
+                <circle cx="348" cy="92" r="3.5" fill="#a16207"/>
+                <circle cx="368" cy="95" r="3" fill="#a16207"/>
+                <text x="343" y="123" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="800">3. Sedimentation</text>
+              </g>
+
+              <!-- Sand & Gravel Filter -->
+              <g class="plant-stage" data-stage="filter">
+                <rect class="stage-frame" x="412" y="48" width="86" height="80" rx="10" fill="#172a46" stroke="#38bdf8" stroke-width="2"/>
+                <rect x="420" y="57" width="70" height="18" fill="#0ea5e9" opacity="0.55"/>
+                <rect x="420" y="75" width="70" height="16" fill="#d6b47c"/>
+                <rect x="420" y="91" width="70" height="12" fill="#94a3b8"/>
+                <rect x="420" y="103" width="70" height="9" fill="#475569"/>
+                <text x="455" y="123" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="800">4. Filtration</text>
+              </g>
+
+              <!-- Chlorination & Fluoridation -->
+              <g class="plant-stage" data-stage="chlorine">
+                <rect class="stage-frame" x="518" y="48" width="86" height="80" rx="10" fill="#172a46" stroke="#38bdf8" stroke-width="2"/>
+                <text x="561" y="68" text-anchor="middle" fill="#34d399" font-size="8.5" font-weight="800">+ Chlorine</text>
+                <text x="561" y="81" text-anchor="middle" fill="#a78bfa" font-size="8.2" font-weight="700" id="svg-fluoride-lbl">+ Fluoride</text>
+                <circle cx="561" cy="99" r="10" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.5"/>
+                <text x="561" y="102" text-anchor="middle" fill="#34d399" font-size="8" font-weight="900">Cl₂</text>
+                <text x="561" y="123" text-anchor="middle" fill="#f8fafc" font-size="8.3" font-weight="800">5. Disinfect</text>
+              </g>
+
+              <!-- Optional Distillation / RO Module -->
+              <g class="plant-stage" data-stage="distill" id="svg-distill-group" opacity="0.45">
+                <rect class="stage-frame" x="624" y="48" width="122" height="80" rx="10" fill="#172a46" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 3"/>
+                <text x="685" y="66" text-anchor="middle" fill="#ddd6fe" font-size="8.6" font-weight="800">OPTIONAL ADD-ON</text>
+                <text x="685" y="84" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="800">Distillation / RO</text>
+                <text x="685" y="99" text-anchor="middle" fill="#a5b4fc" font-size="8" id="svg-distill-state">BYPASSED</text>
+                <text x="685" y="114" text-anchor="middle" fill="#6ee7b7" font-size="8">Removes salt!</text>
+              </g>
+
+              <!-- Bottom flow caption -->
+              <rect x="12" y="146" width="668" height="36" rx="8" fill="#0d182b" stroke="#253653"/>
+              <text x="26" y="168" fill="#94a3b8" font-size="9.8" font-weight="600">Tip: Click any stage box above (1–5, Raw, or Distillation/RO) to view exact Hong Kong Water Supplies Dept. science →</text>
+              <circle cx="718" cy="164" r="18" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/>
+              <text x="718" y="168" text-anchor="middle" fill="#04131c" font-size="9" font-weight="900">HOME</text>
+            </svg>
+          </div>
+
+          <!-- Sliders + Live Output Water Glass -->
+          <div class="lab-bottom-grid">
+            <div class="sub-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Alum Dosage (Coagulant) <span class="zh">明礬份量</span></span>
+                  <span id="lab-alum-val" style="color:var(--amber);">60% (Optimal)</span>
+                </div>
+                <input id="lab-alum-slider" type="range" min="0" max="100" value="60" step="5" />
+                <div style="font-size:0.7rem;color:var(--text-muted);">Too low → muddy water. Optimal (45–75%) → large flocs settle fast. Too high → chemical waste.</div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-label">
+                  <span>Chlorine Dosage (Disinfectant) <span class="zh">氯氣份量</span></span>
+                  <span id="lab-cl-val" style="color:var(--emerald);">55% (Optimal)</span>
+                </div>
+                <input id="lab-cl-slider" type="range" min="0" max="100" value="55" step="5" />
+                <div style="font-size:0.7rem;color:var(--text-muted);">Too low → bacteria survive! Optimal (45–70%) → safe. Too high → strong odour/irritation.</div>
+              </div>
+
+              <div class="control-row" style="justify-content:space-between;">
+                <button id="lab-fluoride-toggle" class="toggle-pill on" type="button">🦷 Fluoridation: ON</button>
+                <button id="lab-drink-test-btn" class="btn btn-amber btn-sm" type="button">🥤 Test Drinkability!</button>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <div class="sub-card-head" style="margin-bottom:6px;">
+                <div class="sub-card-title">Output Water Sample <span class="zh">出水水質</span></div>
+              </div>
+              <div class="output-glass-box">
+                <canvas id="canvas-output" aria-label="Output water clarity, germs, and salt analysis"></canvas>
+              </div>
+              <div class="readout-row">
+                <div class="mini-metric"><span>Clarity</span><strong id="out-clarity">99%</strong></div>
+                <div class="mini-metric"><span>Germs</span><strong id="out-germs">0</strong></div>
+                <div class="mini-metric"><span>Salt</span><strong id="out-salt">0.01%</strong></div>
+              </div>
+              <div id="out-verdict" class="verdict-banner verdict-safe">✅ SAFE TO DRINK (Clean Fresh Water)</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT 40%: DEDICATED SCIENTIFIC EXPLANATION CARD -->
+      <aside class="explanation-pane">
+        <div id="explain-card" class="explain-card tone-info" aria-live="polite">
+          <div class="explain-badge" id="ex-badge">Explore Mode</div>
+          <h3 class="explain-title" id="ex-title">Welcome, Water Guardian!</h3>
+          <div id="ex-body" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div class="terms-strip" id="ex-terms"></div>
+          <div class="explain-cta-row" id="ex-cta"></div>
+        </div>
+
+        <!-- 3 Misconception Mastery Shields -->
+        <div class="mastery-card">
+          <h3>
+            <span>Misconception Shields <span class="zh">迷思破除進度</span></span>
+            <span id="shields-count" style="color:var(--cyan);">0 / 3</span>
+          </h3>
+          <div class="shields-grid">
+            <div class="shield-item" id="shield-m1">
+              <span class="shield-dot">1</span>
+              <span><strong>M1:</strong> Dissolving ≠ Melting <span class="zh">溶解非熔化</span></span>
+            </div>
+            <div class="shield-item" id="shield-m2">
+              <span class="shield-dot">2</span>
+              <span><strong>M2:</strong> Filtered Sea Water ≠ Drinkable <span class="zh">過濾海水不可飲</span></span>
+            </div>
+            <div class="shield-item" id="shield-m3">
+              <span class="shield-dot">3</span>
+              <span><strong>M3:</strong> Water Cycle ≠ Unlimited Fresh Water <span class="zh">淡水極有限</span></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    /* =====================================================================
+       WATER GUARDIAN: PURIFICATION CHALLENGE — CORE ENGINE
+       Self-contained ES6 vanilla JS (no external dependencies)
+       ===================================================================== */
+    (() => {
+      "use strict";
+
+      /* -------------------------------------------------------------------
+         1. AUDIO SYNTHESIZER (Web Audio API — zero external sound URLs)
+         ------------------------------------------------------------------- */
+      const SoundFX = (() => {
+        let ctx = null;
+        let enabled = true;
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          if (!ctx) {
+            try {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) ctx = new AC();
+            } catch (_) {
+              return null;
+            }
+          }
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(freq, dur, type = "sine", vol = 0.08, delay = 0) {
+          const c = ensureCtx();
+          if (!c) return;
+          try {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+            gain.gain.setValueAtTime(0.0001, c.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + delay + dur);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(c.currentTime + delay);
+            osc.stop(c.currentTime + delay + dur + 0.02);
+          } catch (_) {}
+        }
+
+        return {
+          setEnabled(v) { enabled = v; },
+          isEnabled() { return enabled; },
+          click() { tone(520, 0.07, "sine", 0.045); },
+          water() { tone(380, 0.08, "sine", 0.05); tone(620, 0.11, "sine", 0.04, 0.06); },
+          correct() { tone(523.25, 0.12, "triangle", 0.08); tone(659.25, 0.12, "triangle", 0.08, 0.1); tone(783.99, 0.22, "triangle", 0.08, 0.2); },
+          wrong() { tone(190, 0.16, "sawtooth", 0.06); tone(150, 0.24, "sawtooth", 0.06, 0.14); },
+          fanfare() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.24, "triangle", 0.075, i * 0.09));
+          }
+        };
+      })();
+
+      /* -------------------------------------------------------------------
+         2. APPLICATION STATE & SCORE MODEL
+         ------------------------------------------------------------------- */
+      const MAX_LIVES = 3;
+
+      const State = {
+        view: "l1",
+        score: 0,
+        lives: MAX_LIVES,
+        showZh: true,
+        penalizedQuestions: new Set(),
+        answeredQuestions: new Set(),
+        misconceptions: { m1: false, m2: false, m3: false },
+        levelsCompleted: { l1: false, l2: false, l3: false, l4: false, lab: false },
+
+        // Level 1 state
+        l1: {
+          triggered: new Set(),
+          statesSeen: new Set(["liquid"]),
+          temp: 25,
+          focusIdx: 0
+        },
+
+        // Level 2 state
+        l2: {
+          temp: 20,
+          stir: 1,
+          stirBoost: 0,
+          sugarAdded: 0,
+          dissolved: 0,
+          zoom: false,
+          dissolvedGoalAwarded: false
+        },
+
+        // Level 3 state
+        l3: {
+          showRemoves: false,
+          selectedCardId: null,
+          slots: [null, null, null, null, null],
+          pipelineSolved: false
+        },
+
+        // Level 4 state
+        l4: {
+          selectedSource: null,
+          matched: new Set(),
+          selectedConserve: new Set(),
+          conserveSolved: false
+        },
+
+        // Free Simulation Lab state
+        lab: {
+          source: "fresh", // "fresh" | "sea"
+          alum: 60,
+          chlorine: 55,
+          fluoride: true,
+          distill: false,
+          selectedStage: "source",
+          seaChallengeAwarded: false
+        }
+      };
+
+      const LEVEL_LABELS = {
+        l1: "Level 1",
+        l2: "Level 2",
+        l3: "Level 3",
+        l4: "Level 4",
+        lab: "Free Lab"
+      };
+
+      /* -------------------------------------------------------------------
+         3. HUD & RIGHT-SIDE EXPLANATION CARD RENDERER
+         ------------------------------------------------------------------- */
+      const DOM = {
+        hudScore: document.getElementById("hud-score"),
+        hudLives: document.getElementById("hud-lives"),
+        hudLevel: document.getElementById("hud-level"),
+        exCard: document.getElementById("explain-card"),
+        exBadge: document.getElementById("ex-badge"),
+        exTitle: document.getElementById("ex-title"),
+        exBody: document.getElementById("ex-body"),
+        exTerms: document.getElementById("ex-terms"),
+        exCta: document.getElementById("ex-cta"),
+        shieldsCount: document.getElementById("shields-count")
+      };
+
+      function renderLives() {
+        let html = "";
+        for (let i = 0; i < MAX_LIVES; i++) {
+          const lost = i >= State.lives ? "lost" : "";
+          html += `<svg class="life-drop ${lost}" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5C12 2.5 5 10.6 5 15.3a7 7 0 0 0 14 0C19 10.6 12 2.5 12 2.5Z" fill="#22d3ee" stroke="#bae6fd" stroke-width="1.2"/>
+          </svg>`;
+        }
+        DOM.hudLives.innerHTML = html;
+      }
+
+      function addScore(pts) {
+        State.score += pts;
+        DOM.hudScore.textContent = State.score.toLocaleString();
+        DOM.hudScore.classList.remove("bump");
+        void DOM.hudScore.offsetWidth;
+        DOM.hudScore.classList.add("bump");
+        setTimeout(() => DOM.hudScore.classList.remove("bump"), 300);
+      }
+
+      function loseLife(key) {
+        if (key && State.penalizedQuestions.has(key)) return;
+        if (key) State.penalizedQuestions.add(key);
+        if (State.lives > 0) {
+          State.lives -= 1;
+          renderLives();
+        }
+        if (State.lives === 0) {
+          setTimeout(() => {
+            document.getElementById("lives-modal").classList.remove("hidden");
+          }, 550);
+        }
+      }
+
+      function unlockMisconception(id) {
+        if (!State.misconceptions[id]) {
+          State.misconceptions[id] = true;
+          updateShields();
+        }
+      }
+
+      function updateShields() {
+        let done = 0;
+        ["m1", "m2", "m3"].forEach((id) => {
+          const el = document.getElementById("shield-" + id);
+          if (State.misconceptions[id]) {
+            done++;
+            el.classList.add("done");
+            el.querySelector(".shield-dot").textContent = "✓";
+          } else {
+            el.classList.remove("done");
+            el.querySelector(".shield-dot").textContent = id.slice(1);
+          }
+        });
+        DOM.shieldsCount.textContent = `${done} / 3`;
+      }
+
+      function updateTabs() {
+        document.querySelectorAll(".nav-tab").forEach((btn) => {
+          const v = btn.dataset.view;
+          btn.classList.toggle("active", v === State.view);
+          btn.classList.toggle("completed", Boolean(State.levelsCompleted[v]));
+          const chk = btn.querySelector(".tab-check");
+          if (chk) chk.textContent = State.levelsCompleted[v] ? "✓" : "";
+        });
+        DOM.hudLevel.textContent = LEVEL_LABELS[State.view];
+      }
+
+      /**
+       * Renders a clean, structured scientific explanation card on the RIGHT pane.
+       * opts: { tone: 'info'|'success'|'error'|'warn', badge, title, blocks: [{type,label,html}], tableHtml, terms: [[en,zh]], cta: [{label,cls,onClick}] }
+       */
+      function showExplanation(opts) {
+        DOM.exCard.className = `explain-card tone-${opts.tone || "info"}`;
+        DOM.exBadge.innerHTML = opts.badge || "Science Guide";
+        DOM.exTitle.innerHTML = opts.title || "";
+
+        let bodyHtml = "";
+        (opts.blocks || []).forEach((b) => {
+          const cls = b.type === "wrong" ? "wrong-box" : b.type === "correct" ? "correct-box" : b.type === "hk" ? "hk-box" : "";
+          bodyHtml += `<div class="explain-box ${cls}">${b.label ? `<span class="box-label">${b.label}</span>` : ""}${b.html}</div>`;
+        });
+        if (opts.tableHtml) bodyHtml += opts.tableHtml;
+        DOM.exBody.innerHTML = bodyHtml;
+
+        let termsHtml = "";
+        (opts.terms || []).forEach(([en, zh]) => {
+          termsHtml += `<span class="term-chip"><b>${en}</b> <span class="zh">${zh}</span></span>`;
+        });
+        DOM.exTerms.innerHTML = termsHtml;
+        DOM.exTerms.style.display = termsHtml ? "flex" : "none";
+
+        DOM.exCta.innerHTML = "";
+        (opts.cta || []).forEach((c) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `btn btn-sm ${c.cls || "btn-primary"}`;
+          btn.innerHTML = c.label;
+          btn.addEventListener("click", c.onClick);
+          DOM.exCta.appendChild(btn);
+        });
+      }
+
+      function markLevelComplete(viewId) {
+        if (!State.levelsCompleted[viewId]) {
+          State.levelsCompleted[viewId] = true;
+          updateTabs();
+        }
+      }
+
+      function checkAllCoreCompleteBanner() {
+        const all = ["l1", "l2", "l3", "l4"].every((k) => State.levelsCompleted[k]);
+        return all;
+      }
+
+      function switchView(viewId) {
+        SoundFX.click();
+        State.view = viewId;
+        document.querySelectorAll(".view-panel").forEach((p) => {
+          p.classList.toggle("active", p.id === `view-${viewId}`);
+        });
+        updateTabs();
+        resizeAllVisibleCanvases();
+        pushDefaultExplanationForView(viewId);
+      }
+
+      function pushDefaultExplanationForView(v) {
+        if (v === "l1") {
+          showExplanation({
+            tone: "info",
+            badge: "Level 1 • Water Cycle & States",
+            title: "Explore the 3 States & Cycle!",
+            blocks: [
+              {
+                label: "What to do",
+                html: "Click <strong>Evaporation</strong>, <strong>Condensation</strong>, and <strong>Precipitation</strong> in the SVG cycle. Drag the temperature slider below <strong>0 °C</strong> (ice), between <strong>1–99 °C</strong> (liquid water), and at/above <strong>100 °C</strong> (water vapour)."
+              },
+              {
+                type: "hk",
+                label: "Exam Tip (HK S1)",
+                html: "<strong>Water vapour</strong> is an <em>invisible gas</em>! Clouds and white mist are actually tiny <strong>liquid water droplets</strong> formed by condensation."
+              }
+            ],
+            terms: [["Evaporation", "蒸發"], ["Condensation", "凝結"], ["Water vapour", "水蒸氣"], ["Fresh water", "淡水"]]
+          });
+        } else if (v === "l2") {
+          showExplanation({
+            tone: "info",
+            badge: "Level 2 • Dissolving Lab",
+            title: "Solute, Solvent & Solubility",
+            blocks: [
+              {
+                label: "Mission",
+                html: "Add sugar (<strong>solute</strong>) into water (<strong>solvent</strong>) to make a <strong>solution</strong>. Try adding 30 g at 20 °C — notice the undissolved pile (<strong>saturated!</strong>). Then raise temperature and stir!"
+              },
+              {
+                type: "correct",
+                label: "Pro Tip",
+                html: "Click <strong>Microscopic Zoom</strong> to watch sugar particles fit <em>in the spaces between</em> water particles — proving dissolving is <strong>NOT melting</strong>!"
+              }
+            ],
+            terms: [["Solute", "溶質"], ["Solvent", "溶劑"], ["Solution", "溶液"], ["Solubility", "溶解度"]]
+          });
+        } else if (v === "l3") {
+          showExplanation({
+            tone: "info",
+            badge: "Level 3 • HK Water Treatment",
+            title: "Build the 5-Step Pipeline!",
+            blocks: [
+              {
+                label: "Hong Kong Context",
+                html: "Hong Kong receives <strong>70–80%</strong> of fresh water from <strong>Dongjiang (東江)</strong> and <strong>20–30%</strong> from local rainwater reservoirs (e.g., High Island &amp; Plover Cove)."
+              },
+              {
+                type: "hk",
+                label: "Your Task",
+                html: "Arrange the 5 steps from dirty raw water to clean drinking water. Toggle <strong>Show what each step removes</strong> for hints, then press <strong>Test Pipeline Flow</strong>!"
+              }
+            ],
+            terms: [["Screens", "隔篩"], ["Alum", "明礬"], ["Sedimentation", "沉澱"], ["Filtration", "過濾"], ["Fluoridation", "加氟化物"]]
+          });
+        } else if (v === "l4") {
+          showExplanation({
+            tone: "info",
+            badge: "Level 4 • Pollution Patrol & HATS",
+            title: "Protect Victoria Harbour!",
+            blocks: [
+              {
+                label: "Mission",
+                html: "Select each pollution source (<strong>Waste Water</strong>, <strong>Solid Waste</strong>, <strong>Oil Spill</strong>) and match it to its correct harmful effect. Watch the harbour clean up!"
+              },
+              {
+                type: "hk",
+                label: "Click HATS in the Harbour",
+                html: "Learn how Hong Kong's <strong>Harbour Area Treatment Scheme (HATS 淨化海港計劃)</strong> collects and treats sewage at Stonecutters Island before discharging it!"
+              }
+            ],
+            terms: [["Algal bloom", "藻華/紅潮"], ["HATS", "淨化海港計劃"], ["Conservation", "節約用水"]]
+          });
+        } else if (v === "lab") {
+          inspectLabStage(State.lab.selectedStage);
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         4. CANVAS HELPERS & DPR RESIZING
+         ------------------------------------------------------------------- */
+      function fitCanvas(canvas) {
+        if (!canvas || !canvas.parentElement) return null;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: rect.width, h: rect.height };
+      }
+
+      function resizeAllVisibleCanvases() {
+        fitCanvas(document.getElementById("canvas-states"));
+        fitCanvas(document.getElementById("canvas-dissolve"));
+        fitCanvas(document.getElementById("canvas-output"));
+      }
+
+      window.addEventListener("resize", resizeAllVisibleCanvases);
+
+      /* -------------------------------------------------------------------
+         5. LEVEL 1: WATER CYCLE SVG + PARTICLE STATES + MISCONCEPTION #3
+         ------------------------------------------------------------------- */
+      const stateParticles = Array.from({ length: 36 }, (_, i) => ({
+        x: 0.14 + (i % 9) * 0.09,
+        y: 0.56 + Math.floor(i / 9) * 0.11,
+        vx: (Math.random() - 0.5) * 0.008,
+        vy: (Math.random() - 0.5) * 0.008,
+        homeX: 0.18 + (i % 9) * 0.08,
+        homeY: 0.42 + Math.floor(i / 9) * 0.13,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      function drawStatesCanvas(t) {
+        const res = fitCanvas(document.getElementById("canvas-states"));
+        if (!res) return;
+        const { ctx, w, h } = res;
+        const temp = State.l1.temp;
+
+        // Background thermal tint
+        let bgTop = "#0a1730", bgBot = "#0e2242";
+        if (temp <= 0) { bgTop = "#0d1f3a"; bgBot = "#143558"; }
+        else if (temp >= 100) { bgTop = "#22182f"; bgBot = "#142640"; }
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, bgTop);
+        grad.addColorStop(1, bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Chamber frame
+        ctx.strokeStyle = "rgba(148,163,184,0.35)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(10, 10, w - 20, h - 20);
+
+        const speedScale = temp <= 0 ? 0 : temp < 100 ? 0.55 + (temp / 100) * 1.45 : 2.9 + ((temp - 100) / 20) * 0.7;
+
+        stateParticles.forEach((p, idx) => {
+          let px, py, col, r = 6;
+          if (temp <= 0) {
+            // Solid: fixed hexagonal crystal lattice vibrating in place
+            const jx = Math.sin(t * 0.015 + p.phase) * 2.2;
+            const jy = Math.cos(t * 0.018 + p.phase) * 2.2;
+            const rowShift = Math.floor(idx / 9) % 2 === 0 ? 0 : 0.032;
+            px = (p.homeX + rowShift) * w + jx;
+            py = (p.homeY + 0.04) * h + jy;
+            col = "#bae6fd";
+            p.x = px / w;
+            p.y = py / h;
+          } else if (temp < 100) {
+            // Liquid: particles flow closely near bottom half
+            p.x += p.vx * speedScale;
+            p.y += p.vy * speedScale;
+            if (p.x < 0.08 || p.x > 0.92) p.vx *= -1;
+            const topBound = 0.44 - (temp > 75 ? (temp - 75) * 0.008 : 0);
+            if (p.y < topBound) { p.y = topBound; p.vy = Math.abs(p.vy); }
+            if (p.y > 0.88) { p.y = 0.88; p.vy = -Math.abs(p.vy); }
+            px = p.x * w;
+            py = p.y * h;
+            col = temp > 70 ? "#38bdf8" : "#22d3ee";
+          } else {
+            // Gas: fast motion filling entire container
+            p.x += p.vx * speedScale * 1.5;
+            p.y += p.vy * speedScale * 1.5;
+            if (p.x < 0.07 || p.x > 0.93) { p.vx *= -1; p.x = Math.max(0.07, Math.min(0.93, p.x)); }
+            if (p.y < 0.1 || p.y > 0.9) { p.vy *= -1; p.y = Math.max(0.1, Math.min(0.9, p.y)); }
+            px = p.x * w;
+            py = p.y * h;
+            col = "#f1f5f9";
+            r = 5.2;
+          }
+
+          // Subtle lattice bonds in solid ice
+          if (temp <= 0 && idx % 9 < 8) {
+            const next = stateParticles[idx + 1];
+            if (next) {
+              ctx.strokeStyle = "rgba(186,230,253,0.28)";
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(next.x * w, next.y * h);
+              ctx.stroke();
+            }
+          }
+
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.strokeStyle = temp >= 100 ? "rgba(251,191,36,0.55)" : "rgba(4,19,28,0.4)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // Subtle label inside chamber
+        ctx.fillStyle = "rgba(248,250,252,0.8)";
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        const desc = temp <= 0
+          ? "Fixed positions, vibrate in place (Melting pt = 0 °C)"
+          : temp < 100
+          ? "Particles slide close together (Boiling pt = 100 °C)"
+          : "Far apart, move rapidly in all directions!";
+        ctx.fillText(desc, 18, 28);
+      }
+
+      const wcAnimLayer = document.getElementById("wc-anim-layer");
+      let wcPulseTimer = null;
+
+      function triggerWaterCycleStage(stage) {
+        SoundFX.water();
+        const isNew = !State.l1.triggered.has(stage);
+        State.l1.triggered.add(stage);
+        if (isNew) addScore(25);
+
+        document.getElementById("wc-status-txt").textContent = `${State.l1.triggered.size} / 3 triggered`;
+        wcAnimLayer.innerHTML = "";
+        clearTimeout(wcPulseTimer);
+
+        if (stage === "evap") {
+          for (let i = 0; i < 8; i++) {
+            const x = 115 + i * 16;
+            wcAnimLayer.innerHTML += `<circle cx="${x}" cy="138" r="3.5" fill="#7dd3fc" opacity="0.85">
+              <animate attributeName="cy" from="162" to="72" dur="${1.1 + (i % 3) * 0.25}s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.9;0.15" dur="${1.1 + (i % 3) * 0.25}s" repeatCount="indefinite"/>
+            </circle>`;
+          }
+          showExplanation({
+            tone: "success",
+            badge: "Evaporation Triggered (+25 pts)" .replace(" (+25 pts)", isNew ? " (+25 pts)" : ""),
+            title: "Water Evaporates Into Invisible Vapour!",
+            blocks: [
+              { type: "correct", label: "The Science", html: "Sunlight warms the sea surface. Liquid water absorbs heat and changes into <strong>water vapour</strong> (an invisible gas), rising into the sky. <strong>Evaporation happens at ANY temperature</strong> at the surface — unlike boiling (100 °C throughout the liquid)!" },
+              { label: "Did You Notice?", html: "Salt does <strong>NOT</strong> evaporate — it stays behind in the sea! That is why rain is naturally fresh." }
+            ],
+            terms: [["Evaporation", "蒸發"], ["Boiling", "沸騰"], ["Invisible gas", "無色氣體"]]
+          });
+        } else if (stage === "cond") {
+          for (let i = 0; i < 9; i++) {
+            const cx = 228 + (i % 5) * 16;
+            const cy = 46 + Math.floor(i / 5) * 16;
+            wcAnimLayer.innerHTML += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#0ea5e9" opacity="0.9">
+              <animate attributeName="r" values="2;5;2" dur="1.4s" repeatCount="indefinite"/>
+            </circle>`;
+          }
+          showExplanation({
+            tone: "success",
+            badge: isNew ? "Condensation Triggered (+25 pts)" : "Condensation",
+            title: "Clouds Form When Vapour Cools!",
+            blocks: [
+              { type: "correct", label: "The Science", html: "High in the cooler sky, rising water vapour loses heat and <strong>condenses</strong> into millions of tiny <strong>liquid water droplets</strong> (or ice crystals). Those droplets gather together as visible <strong>clouds</strong>!" },
+              { type: "hk", label: "Exam Trap Avoided", html: "Never write 'clouds are made of water vapour'! Vapour is invisible gas; clouds are tiny water droplets." }
+            ],
+            terms: [["Condensation", "凝結"], ["Water droplets", "小水滴"]]
+          });
+        } else if (stage === "rain") {
+          for (let i = 0; i < 10; i++) {
+            const rx = 385 + i * 9;
+            wcAnimLayer.innerHTML += `<line x1="${rx}" y1="92" x2="${rx - 4}" y2="106" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+              <animate attributeName="y1" from="90" to="176" dur="${0.65 + (i % 3) * 0.12}s" repeatCount="indefinite"/>
+              <animate attributeName="y2" from="104" to="190" dur="${0.65 + (i % 3) * 0.12}s" repeatCount="indefinite"/>
+            </line>`;
+          }
+          showExplanation({
+            tone: "success",
+            badge: isNew ? "Precipitation Triggered (+25 pts)" : "Precipitation",
+            title: "Rain Refills Hong Kong's Reservoirs!",
+            blocks: [
+              { type: "correct", label: "The Science", html: "When tiny cloud droplets join and grow too heavy for air currents to hold, gravity pulls them down as <strong>precipitation</strong> (rain, snow, or hail)." },
+              { type: "hk", label: "Hong Kong Fact", html: "Rain collected in catchments flows into HK reservoirs like <strong>High Island</strong> and <strong>Plover Cove</strong> — providing about 20–30% of our fresh water!" }
+            ],
+            terms: [["Precipitation", "降水"], ["Reservoir", "水塘"]]
+          });
+        }
+
+        checkL1Completion();
+      }
+
+      function updateL1Temp(val) {
+        const temp = Number(val);
+        State.l1.temp = temp;
+        document.getElementById("l1-temp-label").textContent = `${temp} °C`;
+        const pill = document.getElementById("l1-state-pill");
+
+        let stateKey = "liquid";
+        if (temp <= 0) {
+          stateKey = "solid";
+          pill.textContent = "Solid — Ice (固體・冰)";
+          pill.className = "status-pill";
+        } else if (temp < 100) {
+          stateKey = "liquid";
+          pill.textContent = "Liquid — Water (液體・水)";
+          pill.className = "status-pill ok";
+        } else {
+          stateKey = "gas";
+          pill.textContent = "Gas — Water Vapour (氣體・蒸氣)";
+          pill.className = "status-pill warn";
+        }
+
+        if (!State.l1.statesSeen.has(stateKey)) {
+          State.l1.statesSeen.add(stateKey);
+          addScore(25);
+          SoundFX.click();
+        }
+        document.getElementById("l1-states-badge").textContent = `States explored: ${State.l1.statesSeen.size} / 3`;
+        checkL1Completion();
+      }
+
+      function checkL1Completion() {
+        if (State.l1.triggered.size >= 3 && State.l1.statesSeen.size >= 3 && State.answeredQuestions.has("m3")) {
+          markLevelComplete("l1");
+        }
+      }
+
+      document.querySelectorAll("#wc-svg .hotspot, .wc-btn").forEach((el) => {
+        el.addEventListener("click", () => triggerWaterCycleStage(el.dataset.stage));
+        if (el.classList.contains("hotspot")) {
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              triggerWaterCycleStage(el.dataset.stage);
+            }
+          });
+        }
+      });
+
+      document.getElementById("l1-temp-slider").addEventListener("input", (e) => updateL1Temp(e.target.value));
+
+      /* -------------------------------------------------------------------
+         6. LEVEL 2: DISSOLVING LAB (Real sucrose solubility in 10 mL water!)
+         ------------------------------------------------------------------- */
+      function getMaxSolubility(tempC) {
+        // Real sucrose solubility scaled for 10 mL water: 10°C≈19g ... 90°C≈42g
+        const pts = [
+          [10, 19], [20, 20], [30, 22], [40, 24],
+          [50, 26], [60, 29], [70, 32], [80, 36], [90, 42]
+        ];
+        for (let i = 0; i < pts.length - 1; i++) {
+          if (tempC >= pts[i][0] && tempC <= pts[i + 1][0]) {
+            const f = (tempC - pts[i][0]) / (pts[i + 1][0] - pts[i][0]);
+            return Math.round(pts[i][1] + f * (pts[i + 1][1] - pts[i][1]));
+          }
+        }
+        return tempC <= 10 ? 19 : 42;
+      }
+
+      const waterMols = Array.from({ length: 28 }, (_, i) => ({
+        x: 0.22 + (i % 7) * 0.095,
+        y: 0.22 + Math.floor(i / 7) * 0.17,
+        vx: (Math.random() - 0.5) * 0.008,
+        vy: (Math.random() - 0.5) * 0.008
+      }));
+
+      const sugarDots = Array.from({ length: 50 }, () => ({
+        x: 0.25 + Math.random() * 0.5,
+        y: 0.35 + Math.random() * 0.45,
+        vx: (Math.random() - 0.5) * 0.006,
+        vy: (Math.random() - 0.5) * 0.006
+      }));
+
+      function updateL2Metrics() {
+        const maxSol = getMaxSolubility(State.l2.temp);
+        const undiss = Math.max(0, State.l2.sugarAdded - State.l2.dissolved);
+        document.getElementById("l2-temp-val").textContent = `${State.l2.temp} °C`;
+        const stirLabels = ["Off (0)", "Slow (1)", "Medium (2)", "Fast (3)"];
+        document.getElementById("l2-stir-val").textContent = stirLabels[State.l2.stir];
+        document.getElementById("l2-added").textContent = `${State.l2.sugarAdded} g`;
+        document.getElementById("l2-max-sol").textContent = `${maxSol} g`;
+        document.getElementById("l2-dissolved").textContent = `${State.l2.dissolved.toFixed(1)} g`;
+        document.getElementById("l2-undissolved").textContent = `${undiss.toFixed(1)} g`;
+
+        const badge = document.getElementById("l2-sat-badge");
+        if (State.l2.sugarAdded === 0) {
+          badge.textContent = "Pure Solvent";
+          badge.className = "status-pill";
+        } else if (undiss > 0.2 && State.l2.dissolved >= maxSol - 0.1) {
+          badge.textContent = "Saturated! (飽和溶液)";
+          badge.className = "status-pill warn";
+        } else if (undiss > 0.2) {
+          badge.textContent = "Dissolving…";
+          badge.className = "status-pill";
+        } else {
+          badge.textContent = "Fully Dissolved ✓";
+          badge.className = "status-pill ok";
+        }
+
+        // Move dot on solubility curve SVG
+        const dot = document.getElementById("l2-curve-dot");
+        const cx = 22 + ((State.l2.temp - 10) / 80) * 183;
+        const cy = 50 - ((maxSol - 19) / 23) * 38;
+        dot.setAttribute("cx", cx.toFixed(1));
+        dot.setAttribute("cy", cy.toFixed(1));
+      }
+
+      function stepDissolveSim(dt) {
+        const maxSol = getMaxSolubility(State.l2.temp);
+        const stirEff = State.l2.stir + State.l2.stirBoost;
+        if (State.l2.stirBoost > 0) {
+          State.l2.stirBoost = Math.max(0, State.l2.stirBoost - dt * 1.4);
+        }
+        // Rate depends on temperature & stirring; limit depends ONLY on temperature!
+        const ratePerSec = (0.85 + (State.l2.temp / 90) * 3.8) * (0.45 + stirEff * 0.9);
+        const target = Math.min(State.l2.sugarAdded, maxSol);
+
+        if (State.l2.dissolved < target) {
+          State.l2.dissolved = Math.min(target, State.l2.dissolved + ratePerSec * dt);
+          if (!State.l2.dissolvedGoalAwarded && State.l2.dissolved >= 19.5) {
+            State.l2.dissolvedGoalAwarded = true;
+            addScore(50);
+            SoundFX.correct();
+            showExplanation({
+              tone: "success",
+              badge: "Lab Task Complete (+50 pts)",
+              title: "Sugar Dissolved! Try Saturation Next!",
+              blocks: [
+                { type: "correct", label: "Observe", html: "Notice how raising water temperature increases <strong>both</strong> dissolving speed AND max solubility! Stirring only speeds up dissolving — it cannot push dissolved sugar past the saturation limit." }
+              ],
+              terms: [["Saturated solution", "飽和溶液"], ["Rate of dissolving", "溶解速率"]]
+            });
+          }
+        } else if (State.l2.dissolved > target) {
+          // Slight crystallization if cooled below saturation!
+          State.l2.dissolved = Math.max(target, State.l2.dissolved - 2.2 * dt);
+        }
+      }
+
+      function drawDissolveCanvas(t) {
+        const res = fitCanvas(document.getElementById("canvas-dissolve"));
+        if (!res) return;
+        const { ctx, w, h } = res;
+        const maxSol = getMaxSolubility(State.l2.temp);
+        const undiss = Math.max(0, State.l2.sugarAdded - State.l2.dissolved);
+        const tempNorm = (State.l2.temp - 10) / 80;
+        const stirEff = State.l2.stir + State.l2.stirBoost;
+
+        ctx.clearRect(0, 0, w, h);
+
+        if (State.l2.zoom) {
+          // MICROSCOPIC ZOOM VIEW: Solute fitting BETWEEN solvent water molecules!
+          ctx.fillStyle = "#08172b";
+          ctx.fillRect(0, 0, w, h);
+
+          // Subtle grid
+          ctx.strokeStyle = "rgba(56,189,248,0.08)";
+          for (let gx = 0; gx < w; gx += 28) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+          }
+          for (let gy = 0; gy < h; gy += 28) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+          }
+
+          // Water solvent particles (larger blue spheres)
+          const spd = 0.7 + tempNorm * 1.9 + stirEff * 0.6;
+          waterMols.forEach((m) => {
+            m.x += m.vx * spd;
+            m.y += m.vy * spd;
+            if (m.x < 0.08 || m.x > 0.92) m.vx *= -1;
+            if (m.y < 0.16 || m.y > 0.88) m.vy *= -1;
+            const px = m.x * w, py = m.y * h;
+            ctx.beginPath();
+            ctx.arc(px, py, 14, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(14,165,233,0.42)";
+            ctx.fill();
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.fillStyle = "#e0f2fe";
+            ctx.font = "700 8px Segoe UI, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("H₂O", px, py + 3);
+          });
+
+          // Dissolved sugar solute particles dispersing BETWEEN water particles
+          const visSugar = Math.min(sugarDots.length, Math.round(State.l2.dissolved * 1.15));
+          for (let i = 0; i < visSugar; i++) {
+            const s = sugarDots[i];
+            s.x += s.vx * (spd + 0.3);
+            s.y += s.vy * (spd + 0.3);
+            if (s.x < 0.07 || s.x > 0.93) s.vx *= -1;
+            if (s.y < 0.16 || s.y > 0.88) s.vy *= -1;
+            ctx.beginPath();
+            ctx.arc(s.x * w, s.y * h, 5.2, 0, Math.PI * 2);
+            ctx.fillStyle = "#fbbf24";
+            ctx.fill();
+            ctx.strokeStyle = "#78350f";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = "rgba(7,13,24,0.82)";
+          ctx.fillRect(10, 8, w - 20, 28);
+          ctx.fillStyle = "#fde68a";
+          ctx.font = "800 11px Segoe UI, sans-serif";
+          ctx.fillText("MICROSCOPIC: Gold sugar particles fit BETWEEN blue water particles!", 18, 26);
+          ctx.fillStyle = "#a5b4fc";
+          ctx.font = "700 10px Segoe UI, sans-serif";
+          ctx.fillText("NO melting! Pure sugar only melts at ~186 °C.", 14, h - 10);
+          return;
+        }
+
+        // MACRO BEAKER VIEW
+        const bx = w * 0.24, bw = w * 0.52, by = h * 0.22, bh = h * 0.68;
+
+        // Heat glow underneath when warm
+        if (tempNorm > 0.2) {
+          const glow = ctx.createRadialGradient(w / 2, by + bh + 6, 8, w / 2, by + bh + 6, bw * 0.6);
+          glow.addColorStop(0, `rgba(251,146,60,${0.15 + tempNorm * 0.45})`);
+          glow.addColorStop(1, "rgba(251,146,60,0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, by + bh - 20, w, 50);
+        }
+
+        // Water inside beaker
+        const waterTop = by + 26;
+        const waterH = bh - 28;
+        const wGrad = ctx.createLinearGradient(0, waterTop, 0, by + bh);
+        const concAlpha = Math.min(0.42, (State.l2.dissolved / Math.max(20, maxSol)) * 0.25);
+        wGrad.addColorStop(0, `rgba(56,189,248,${0.48 + concAlpha})`);
+        wGrad.addColorStop(1, `rgba(2,132,199,${0.66 + concAlpha})`);
+        ctx.fillStyle = wGrad;
+        ctx.fillRect(bx + 3, waterTop, bw - 6, waterH);
+
+        // Swirling wave meniscus if stirring
+        if (stirEff > 0.2) {
+          ctx.strokeStyle = "rgba(224,242,254,0.65)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = 0; x <= bw - 6; x += 6) {
+            const wy = waterTop + Math.sin(t * 0.008 * stirEff + x * 0.08) * (1.8 + stirEff * 1.4);
+            if (x === 0) ctx.moveTo(bx + 3 + x, wy);
+            else ctx.lineTo(bx + 3 + x, wy);
+          }
+          ctx.stroke();
+        }
+
+        // Glass stirring rod moving horizontally when stirring
+        const rodX = w / 2 + Math.sin(t * 0.005 * Math.max(0.1, stirEff)) * (stirEff > 0.1 ? bw * 0.24 : 0);
+        ctx.strokeStyle = "rgba(226,232,240,0.82)";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(rodX + 18, by - 26);
+        ctx.lineTo(rodX - 10, by + bh - 12);
+        ctx.stroke();
+
+        // Sparkling dissolved sugar flecks floating in solution
+        const visDiss = Math.min(sugarDots.length, Math.round(State.l2.dissolved * 1.2));
+        ctx.fillStyle = "rgba(254,240,138,0.65)";
+        for (let i = 0; i < visDiss; i++) {
+          const s = sugarDots[i];
+          s.x += s.vx * (0.4 + stirEff * 0.9 + tempNorm * 0.7);
+          s.y += s.vy * (0.4 + stirEff * 0.5 + tempNorm * 0.6);
+          if (s.x < 0.06 || s.x > 0.94) s.vx *= -1;
+          if (s.y < 0.08 || s.y > 0.92) s.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(bx + 8 + s.x * (bw - 16), waterTop + 8 + s.y * (waterH - 16), 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Undissolved sugar crystal pile at bottom
+        if (undiss > 0.15) {
+          const pileH = Math.min(28, 4 + undiss * 0.95);
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.moveTo(bx + 12, by + bh - 2);
+          ctx.quadraticCurveTo(w / 2, by + bh - pileH * 1.65, bx + bw - 12, by + bh - 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Steam wisps at high temperature (>= 60 °C)
+        if (State.l2.temp >= 60) {
+          ctx.strokeStyle = "rgba(226,232,240,0.3)";
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 3; i++) {
+            const sx = bx + bw * (0.28 + i * 0.22);
+            const drift = Math.sin(t * 0.004 + i * 2) * 8;
+            ctx.beginPath();
+            ctx.moveTo(sx, waterTop - 6);
+            ctx.quadraticCurveTo(sx + drift, waterTop - 28, sx - drift * 0.6, waterTop - 48);
+            ctx.stroke();
+          }
+        }
+
+        // Beaker glass outline & measurement ticks
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(bx - 6, by);
+        ctx.lineTo(bx, by + bh);
+        ctx.lineTo(bx + bw, by + bh);
+        ctx.lineTo(bx + bw + 6, by);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(203,213,225,0.65)";
+        ctx.font = "600 9px Segoe UI, sans-serif";
+        ctx.fillText("10 mL", bx + bw + 10, waterTop + 4);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        ctx.fillText(`Temp: ${State.l2.temp}°C`, 12, 22);
+      }
+
+      document.getElementById("l2-add-sugar").addEventListener("click", () => {
+        SoundFX.click();
+        State.l2.sugarAdded += 10;
+        if (State.l2.sugarAdded > 60) State.l2.sugarAdded = 60;
+        updateL2Metrics();
+      });
+
+      document.getElementById("l2-stir-boost").addEventListener("click", () => {
+        SoundFX.water();
+        State.l2.stirBoost = Math.min(3.5, State.l2.stirBoost + 2.2);
+      });
+
+      document.getElementById("l2-reset-beaker").addEventListener("click", () => {
+        SoundFX.click();
+        State.l2.sugarAdded = 0;
+        State.l2.dissolved = 0;
+        updateL2Metrics();
+      });
+
+      document.getElementById("l2-temp-slider").addEventListener("input", (e) => {
+        State.l2.temp = Number(e.target.value);
+        updateL2Metrics();
+      });
+
+      document.getElementById("l2-stir-slider").addEventListener("input", (e) => {
+        State.l2.stir = Number(e.target.value);
+        updateL2Metrics();
+      });
+
+      document.getElementById("l2-zoom-btn").addEventListener("click", (e) => {
+        SoundFX.click();
+        State.l2.zoom = !State.l2.zoom;
+        e.currentTarget.classList.toggle("on", State.l2.zoom);
+        e.currentTarget.textContent = `🔍 Microscopic Zoom: ${State.l2.zoom ? "ON" : "OFF"}`;
+      });
+
+      /* -------------------------------------------------------------------
+         7. LEVEL 3: HK 5-STEP WATER TREATMENT PIPELINE BUILDER
+         ------------------------------------------------------------------- */
+      const HK_STEPS = [
+        {
+          id: "screens",
+          order: 0,
+          icon: "🕸️",
+          title: "Screens",
+          zh: "隔篩",
+          removes: "Removes large floating insoluble objects (branches, leaves, plastic bags)."
+        },
+        {
+          id: "alum",
+          order: 1,
+          icon: "⚗️",
+          title: "Alum & Rapid Mix",
+          zh: "明礬及快速攪拌",
+          removes: "Clumps tiny suspended mud/silt particles into heavier flocs (coagulation)."
+        },
+        {
+          id: "sediment",
+          order: 2,
+          icon: "⏳",
+          title: "Sedimentation",
+          zh: "沉澱池",
+          removes: "Lets heavy flocs sink to the bottom as sludge using gravity."
+        },
+        {
+          id: "filter",
+          order: 3,
+          icon: "🪨",
+          title: "Sand & Gravel Filter",
+          zh: "砂及礫石過濾",
+          removes: "Traps remaining fine insoluble particles (cannot remove dissolved salt!)."
+        },
+        {
+          id: "chlorine",
+          order: 4,
+          icon: "🦠",
+          title: "Chlorine + Fluoride",
+          zh: "加氯消毒及加氟化物",
+          removes: "Kills harmful microorganisms; fluoride helps prevent tooth decay."
+        }
+      ];
+
+      let trayOrder = ["filter", "chlorine", "screens", "sediment", "alum"];
+
+      function shuffleStepOrder() {
+        const arr = HK_STEPS.map((s) => s.id);
+        do {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+        } while (arr.every((id, idx) => HK_STEPS[idx].id === id));
+        trayOrder = arr;
+      }
+
+      function getStep(id) {
+        return HK_STEPS.find((s) => s.id === id);
+      }
+
+      function renderL3Builder(slotStatuses = null) {
+        const slotsEl = document.getElementById("l3-slots");
+        const trayEl = document.getElementById("l3-tray");
+        slotsEl.innerHTML = "";
+        trayEl.innerHTML = "";
+
+        const placedSet = new Set(State.l3.slots.filter(Boolean));
+
+        // Slots 1..5
+        State.l3.slots.forEach((stepId, idx) => {
+          const slot = document.createElement("div");
+          slot.className = "pipe-slot";
+          if (slotStatuses && slotStatuses[idx] === "ok") slot.classList.add("slot-ok");
+          if (slotStatuses && slotStatuses[idx] === "err") slot.classList.add("slot-err");
+          slot.dataset.slot = idx;
+          slot.tabIndex = 0;
+
+          slot.innerHTML = `<span class="slot-num">Step ${idx + 1}</span>`;
+
+          if (stepId) {
+            const s = getStep(stepId);
+            const card = document.createElement("div");
+            card.className = "step-card in-slot";
+            card.draggable = true;
+            card.dataset.stepId = s.id;
+            card.innerHTML = `
+              <span class="step-card-icon">${s.icon}</span>
+              <span class="step-card-title">${s.title} <span class="zh" style="display:block;">${s.zh}</span></span>
+              <span class="step-removes">${s.removes}</span>
+            `;
+            card.addEventListener("dragstart", (e) => {
+              e.dataTransfer.setData("text/plain", s.id);
+              State.l3.selectedCardId = s.id;
+            });
+            card.addEventListener("click", (e) => {
+              e.stopPropagation();
+              // Clicking a placed card returns it to tray cleanly
+              SoundFX.click();
+              State.l3.slots[idx] = null;
+              State.l3.selectedCardId = null;
+              renderL3Builder();
+            });
+            slot.appendChild(card);
+          } else {
+            const hint = document.createElement("span");
+            hint.style.cssText = "font-size:0.7rem;color:#64748b;margin-top:18px;";
+            hint.textContent = "Drop / Click";
+            slot.appendChild(hint);
+          }
+
+          // Drag-over & drop
+          slot.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            slot.classList.add("drag-over");
+          });
+          slot.addEventListener("dragleave", () => slot.classList.remove("drag-over"));
+          slot.addEventListener("drop", (e) => {
+            e.preventDefault();
+            slot.classList.remove("drag-over");
+            const droppedId = e.dataTransfer.getData("text/plain") || State.l3.selectedCardId;
+            if (droppedId) placeCardInSlot(droppedId, idx);
+          });
+
+          // Click-to-place fallback
+          slot.addEventListener("click", () => {
+            if (State.l3.selectedCardId) placeCardInSlot(State.l3.selectedCardId, idx);
+          });
+          slot.addEventListener("keydown", (e) => {
+            if ((e.key === "Enter" || e.key === " ") && State.l3.selectedCardId) {
+              e.preventDefault();
+              placeCardInSlot(State.l3.selectedCardId, idx);
+            }
+          });
+
+          slotsEl.appendChild(slot);
+        });
+
+        // Remaining tray cards
+        trayOrder.filter((id) => !placedSet.has(id)).forEach((id) => {
+          const s = getStep(id);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.draggable = true;
+          btn.className = `step-card ${State.l3.selectedCardId === id ? "selected" : ""}`;
+          btn.dataset.stepId = id;
+          btn.innerHTML = `
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="step-card-icon">${s.icon}</span>
+              <span class="step-card-title">${s.title} <span class="zh">${s.zh}</span></span>
+            </div>
+            <span class="step-removes">${s.removes}</span>
+          `;
+          btn.addEventListener("dragstart", (e) => {
+            e.dataTransfer.setData("text/plain", id);
+            State.l3.selectedCardId = id;
+          });
+          btn.addEventListener("click", () => {
+            SoundFX.click();
+            State.l3.selectedCardId = State.l3.selectedCardId === id ? null : id;
+            renderL3Builder();
+          });
+          trayEl.appendChild(btn);
+        });
+
+        const filled = placedSet.size;
+        const pill = document.getElementById("l3-status-pill");
+        pill.textContent = filled === 5 ? "Ready to test!" : `${filled} / 5 placed`;
+        pill.className = filled === 5 ? "status-pill warn" : "status-pill";
+      }
+
+      function placeCardInSlot(stepId, targetIdx) {
+        SoundFX.click();
+        // Remove stepId from any existing slot first
+        State.l3.slots = State.l3.slots.map((id) => (id === stepId ? null : id));
+        State.l3.slots[targetIdx] = stepId;
+        State.l3.selectedCardId = null;
+        renderL3Builder();
+      }
+
+      function diagnosePipelineError(wrongIdx, placedId) {
+        const expected = HK_STEPS[wrongIdx];
+        const placed = getStep(placedId);
+        if (placedId === "filter" && wrongIdx < 3) {
+          return `<strong>Clogged Filter Bed!</strong> Placing <b>${placed.title}</b> at Step ${wrongIdx + 1} before screening, alum mixing, and sedimentation lets big leaves and heavy mud instantly block the sand pores!`;
+        }
+        if (placedId === "sediment" && wrongIdx === 1) {
+          return `<strong>Slow Settling!</strong> Without adding <b>Alum</b> first, tiny clay/mud particles are too light to sink in the sedimentation tank.`;
+        }
+        if (placedId === "chlorine" && wrongIdx < 4) {
+          return `<strong>Wasted Disinfectant!</strong> Adding <b>Chlorine</b> before filtration fails because germs hide inside mud particles and organic debris reacts with chlorine first!`;
+        }
+        if (placedId === "alum" && wrongIdx >= 2) {
+          return `<strong>Too Late for Coagulation!</strong> <b>Alum & Rapid Mix</b> must happen right after screening so heavy flocs can form and settle before filtration.`;
+        }
+        return `Putting <b>${placed.title}</b> at Step ${wrongIdx + 1} breaks the purification sequence. At Step ${wrongIdx + 1}, Hong Kong plants perform <b>${expected.title}</b> (${expected.zh})!`;
+      }
+
+      document.getElementById("l3-test-btn").addEventListener("click", () => {
+        if (State.l3.slots.some((s) => !s)) {
+          SoundFX.wrong();
+          showExplanation({
+            tone: "warn",
+            badge: "Incomplete Pipeline",
+            title: "Place All 5 Steps First!",
+            blocks: [{ html: "Drag or click all 5 treatment cards into Steps 1–5 before running raw water through the plant." }]
+          });
+          return;
+        }
+
+        const statuses = State.l3.slots.map((id, idx) => (id === HK_STEPS[idx].id ? "ok" : "err"));
+        renderL3Builder(statuses);
+
+        const firstErr = statuses.indexOf("err");
+        if (firstErr !== -1) {
+          SoundFX.wrong();
+          loseLife("l3pipe_" + firstErr + "_" + State.l3.slots[firstErr]);
+          showExplanation({
+            tone: "error",
+            badge: "⚠ Pipeline Fault at Step " + (firstErr + 1),
+            title: "Incorrect Treatment Order!",
+            blocks: [
+              { type: "wrong", label: "What Went Wrong", html: diagnosePipelineError(firstErr, State.l3.slots[firstErr]) },
+              { type: "correct", label: "Correct Sequence Reminder", html: "<strong>1. Screens</strong> (large debris) → <strong>2. Alum &amp; Rapid Mix</strong> (clump fine mud) → <strong>3. Sedimentation</strong> (sink heavy flocs) → <strong>4. Sand &amp; Gravel Filter</strong> (trap fine insoluble particles) → <strong>5. Chlorine + Fluoride</strong> (kill germs + protect teeth)." }
+            ],
+            terms: [["Coagulation", "混凝"], ["Sedimentation", "沉澱"], ["Filtration", "過濾"]]
+          });
+        } else {
+          SoundFX.fanfare();
+          if (!State.l3.pipelineSolved) {
+            State.l3.pipelineSolved = true;
+            addScore(175);
+          }
+          document.getElementById("l3-status-pill").textContent = "Pipeline Perfect! ✓";
+          document.getElementById("l3-status-pill").className = "status-pill ok";
+          if (State.answeredQuestions.has("l3salt")) markLevelComplete("l3");
+
+          showExplanation({
+            tone: "success",
+            badge: "Plant Operational! (+175 pts)",
+            title: "All 5 HK Treatment Steps in Perfect Order!",
+            blocks: [
+              { type: "correct", label: "Excellent Engineering!", html: "Water flows smoothly from <strong>Dongjiang &amp; local reservoirs</strong> through all 5 stages and reaches Hong Kong taps clean, clear, disinfected, and fluoridated!" },
+              { type: "hk", label: "Don't Forget the Bonus Question!", html: "Answer the salt-filtration question below Level 3, then move on to <strong>Level 4: Pollution Patrol</strong>." }
+            ],
+            cta: [{ label: "Next: Level 4 →", cls: "btn-emerald", onClick: () => switchView("l4") }]
+          });
+        }
+      });
+
+      document.getElementById("l3-reset-btn").addEventListener("click", () => {
+        SoundFX.click();
+        State.l3.slots = [null, null, null, null, null];
+        State.l3.selectedCardId = null;
+        shuffleStepOrder();
+        renderL3Builder();
+      });
+
+      document.getElementById("l3-removes-toggle").addEventListener("click", (e) => {
+        SoundFX.click();
+        State.l3.showRemoves = !State.l3.showRemoves;
+        document.getElementById("l3-builder-area").classList.toggle("show-removes", State.l3.showRemoves);
+        document.getElementById("l3-tray-wrap").classList.toggle("show-removes", State.l3.showRemoves);
+        e.currentTarget.classList.toggle("on", State.l3.showRemoves);
+        e.currentTarget.textContent = `👁️ Show "What each step removes": ${State.l3.showRemoves ? "ON" : "OFF"}`;
+      });
+
+      /* -------------------------------------------------------------------
+         8. LEVEL 4: POLLUTION PATROL + HATS + CONSERVATION
+         ------------------------------------------------------------------- */
+      function selectPollutionSource(src) {
+        if (State.l4.matched.has(src)) return;
+        SoundFX.click();
+        State.l4.selectedSource = src;
+        document.querySelectorAll("#l4-sources .match-btn").forEach((b) => {
+          b.classList.toggle("active-source", b.dataset.psrc === src);
+        });
+        const label = src === "waste" ? "Waste Water" : src === "solid" ? "Solid Waste" : "Oil Spill";
+        const pill = document.getElementById("l4-match-pill");
+        pill.textContent = `Selected: ${label} → Pick its effect!`;
+        pill.className = "status-pill warn";
+      }
+
+      document.querySelectorAll("#l4-sources .match-btn, #harbour-svg .hotspot").forEach((el) => {
+        el.addEventListener("click", () => selectPollutionSource(el.dataset.psrc));
+        if (el.classList.contains("hotspot")) {
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              selectPollutionSource(el.dataset.psrc);
+            }
+          });
+        }
+      });
+
+      document.querySelectorAll("#l4-effects .match-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const eff = btn.dataset.peff;
+          const src = State.l4.selectedSource;
+          if (!src) {
+            SoundFX.wrong();
+            showExplanation({
+              tone: "warn",
+              badge: "Pick a Source First",
+              title: "Select a Pollution Source!",
+              blocks: [{ html: "Click <strong>Waste Water</strong>, <strong>Solid Waste</strong>, or <strong>Oil Spill</strong> in the Victoria Harbour diagram (or on the left column), then click its matching harmful effect." }]
+            });
+            return;
+          }
+
+          if (eff === src) {
+            SoundFX.correct();
+            State.l4.matched.add(src);
+            State.l4.selectedSource = null;
+            addScore(50);
+
+            document.querySelectorAll(`[data-psrc="${src}"]`).forEach((x) => {
+              x.classList.remove("active-source");
+              x.classList.add("matched");
+            });
+            btn.classList.add("matched");
+            btn.disabled = true;
+
+            // Visually clean up Victoria Harbour!
+            const plume = document.getElementById(`plume-${src}`);
+            if (plume) plume.style.opacity = "0.08";
+            document.getElementById("hk-clean-msg").textContent = `${State.l4.matched.size} / 3 cleaned`;
+
+            const facts = {
+              waste: "Sewage &amp; detergent phosphates fuel <strong>algal blooms (red tide 紅潮)</strong>. When algae decay, bacteria consume dissolved oxygen so fish suffocate! Toxic chemicals also accumulate up the food chain.",
+              solid: "Sea turtles, dolphins, and fish mistake plastic bags/bottles for food or get tangled in debris. Plastics also break into <strong>microplastics</strong>.",
+              oil: "Oil is less dense than water and forms an oily surface slick, blocking oxygen and sunlight while coating seabirds' feathers so they lose warmth and cannot fly."
+            };
+
+            showExplanation({
+              tone: "success",
+              badge: "Pollution Matched! (+50 pts)",
+              title: `Cleaned Up: ${src === "waste" ? "Waste Water" : src === "solid" ? "Solid Waste" : "Oil Spill"}!`,
+              blocks: [{ type: "correct", label: "Why It Harms Marine Life", html: facts[src] }],
+              terms: [["Algal bloom", "藻華/紅潮"], ["Microplastics", "微塑膠"], ["Oil slick", "油污浮層"]]
+            });
+
+            if (State.l4.matched.size === 3 && State.l4.conserveSolved) markLevelComplete("l4");
+          } else {
+            SoundFX.wrong();
+            loseLife("l4m_" + src + "_" + eff);
+            btn.classList.add("wrong-flash");
+            setTimeout(() => btn.classList.remove("wrong-flash"), 450);
+
+            showExplanation({
+              tone: "error",
+              badge: "⚠ Wrong Match",
+              title: "That Effect Doesn't Match!",
+              blocks: [
+                {
+                  type: "wrong",
+                  label: "What Went Wrong",
+                  html: eff === "decoy"
+                    ? "No pollutant magically turns salty sea water into safe drinking water — pollution contaminates aquatic habitats!"
+                    : `Look closely at the physical or biological mechanism of the source you selected (${src}). Does it coat feathers, poison/deoxygenate water, or choke marine life?`
+                }
+              ]
+            });
+          }
+        });
+      });
+
+      document.getElementById("hats-building").addEventListener("click", () => {
+        SoundFX.click();
+        showExplanation({
+          tone: "info",
+          badge: "Hong Kong Case Study 🇭🇰",
+          title: "Harbour Area Treatment Scheme (HATS)",
+          blocks: [
+            { type: "hk", label: "淨化海港計劃", html: "Before HATS, untreated sewage poured directly into Victoria Harbour. Now, deep underground tunnels collect sewage from <strong>Hong Kong Island &amp; Kowloon</strong> and send it to <strong>Stonecutters Island Sewage Treatment Works (昂船洲污水處理廠)</strong>." },
+            { type: "correct", label: "Result", html: "Chemically enhanced primary treatment + disinfection removes suspended solids, bacteria, and pollutants — drastically improving harbour water quality for marine life and swimmers!" }
+          ],
+          terms: [["HATS", "淨化海港計劃"], ["Sewage treatment", "污水處理"]]
+        });
+      });
+
+      document.querySelectorAll(".conserve-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (State.l4.conserveSolved) return;
+          SoundFX.click();
+          const id = btn.dataset.cid;
+          if (State.l4.selectedConserve.has(id)) {
+            State.l4.selectedConserve.delete(id);
+            btn.classList.remove("selected");
+          } else {
+            State.l4.selectedConserve.add(id);
+            btn.classList.add("selected");
+          }
+        });
+      });
+
+      document.getElementById("l4-check-save-btn").addEventListener("click", () => {
+        const items = Array.from(document.querySelectorAll(".conserve-item"));
+        const picked = State.l4.selectedConserve;
+        let allCorrect = true;
+        items.forEach((btn) => {
+          const isGood = btn.dataset.good === "true";
+          const isPicked = picked.has(btn.dataset.cid);
+          if (isGood !== isPicked) allCorrect = false;
+        });
+
+        if (allCorrect) {
+          SoundFX.fanfare();
+          items.forEach((btn) => {
+            btn.classList.remove("selected", "bad");
+            if (btn.dataset.good === "true") btn.classList.add("good");
+          });
+          if (!State.l4.conserveSolved) {
+            State.l4.conserveSolved = true;
+            addScore(125);
+          }
+          if (State.l4.matched.size === 3) markLevelComplete("l4");
+
+          showExplanation({
+            tone: "success",
+            badge: "Conservation Pro! (+125 pts)",
+            title: "All 4 Water-Saving Habits Mastered!",
+            blocks: [
+              { type: "correct", label: "Why It Matters", html: "Remember: only <strong>~0.4%</strong> of Earth's water is usable fresh water! Hong Kong also saves ~20% of fresh water by using <strong>sea water for toilet flushing (海水沖廁)</strong>." }
+            ],
+            cta: [
+              { label: "🧪 Open Free Sim Lab", cls: "btn-primary", onClick: () => switchView("lab") },
+              ...(checkAllCoreCompleteBanner() ? [{ label: "🏆 View Final Rating!", cls: "btn-amber", onClick: openSummaryModal }] : [])
+            ]
+          });
+        } else {
+          SoundFX.wrong();
+          loseLife("l4save_wrong");
+          items.forEach((btn) => {
+            const isGood = btn.dataset.good === "true";
+            const isPicked = picked.has(btn.dataset.cid);
+            btn.classList.remove("bad", "good");
+            if (isPicked && !isGood) btn.classList.add("bad");
+          });
+          showExplanation({
+            tone: "error",
+            badge: "Check Again",
+            title: "Spot Which Habits Waste Water!",
+            blocks: [
+              { type: "wrong", label: "What Went Wrong", html: "Leaving the tap running while brushing teeth or running half-empty washing machines wastes many litres of precious treated fresh water!" },
+              { type: "correct", label: "Hint", html: "Select all <strong>4</strong> smart actions (shorter showers, seawater/dual-flush, fixing leaks, reusing veggie-wash water) and unselect the 2 wasteful ones." }
+            ]
+          });
+        }
+      });
+
+      /* -------------------------------------------------------------------
+         9. CENTRAL QUIZ HANDLER (Misconceptions #1, #3, Bonus Checks)
+         ------------------------------------------------------------------- */
+      document.querySelectorAll(".quiz-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const q = btn.dataset.q;
+          const val = btn.dataset.val;
+          if (State.answeredQuestions.has(q)) return;
+
+          if (val === "correct") {
+            SoundFX.correct();
+            State.answeredQuestions.add(q);
+            btn.classList.add("correct");
+            btn.parentElement.querySelectorAll(".quiz-opt").forEach((o) => { if (o !== btn) o.disabled = true; });
+
+            if (q === "m3") {
+              addScore(100);
+              unlockMisconception("m3");
+              checkL1Completion();
+              showExplanation({
+                tone: "success",
+                badge: "🛡 Misconception #3 Busted! (+100 pts)",
+                title: "Fresh Water Is Precious &amp; Extremely Limited!",
+                blocks: [
+                  { type: "correct", label: "Correct Science", html: "Although water continuously cycles around Earth, the total water volume is fixed. <strong>~97%</strong> is salty sea water, <strong>~2.6%</strong> is locked in ice caps/glaciers/deep groundwater, and <strong>only ~0.4%</strong> is easily usable fresh water in rivers and lakes!" },
+                  { type: "hk", label: "HK Reminder", html: "Pollution, climate change, and high demand can quickly cause water shortages — always conserve water!" }
+                ],
+                cta: [{ label: "Next: Level 2 (Dissolving Lab) →", cls: "btn-emerald", onClick: () => switchView("l2") }]
+              });
+            } else if (q === "m1") {
+              addScore(100);
+              unlockMisconception("m1");
+              if (State.answeredQuestions.has("l2q2")) markLevelComplete("l2");
+              showExplanation({
+                tone: "success",
+                badge: "🛡 Misconception #1 Busted! (+100 pts)",
+                title: "Dissolving ≠ Melting!",
+                blocks: [
+                  { type: "correct", label: "Correct Science", html: "Dissolving is a <strong>physical process</strong> in which solid solute particles (sugar) break apart and spread out evenly <strong>between solvent particles</strong> (water). No new substance is made, and it is reversible by evaporation/distillation!" }
+                ],
+                tableHtml: `<table class="compare-mini">
+                  <tr><th>Feature</th><th>Dissolving (溶解)</th><th>Melting (熔化)</th></tr>
+                  <tr><td>Substances</td><td>Solute + Solvent (2)</td><td>1 single substance</td></tr>
+                  <tr><td>Needs high heat?</td><td>No (even cold water!)</td><td>Yes (sugar ≈ 186 °C)</td></tr>
+                  <tr><td>What happens?</td><td>Disperses between spaces</td><td>Solid → Liquid state</td></tr>
+                </table>`,
+                cta: [{ label: "Next: Level 3 (Purification Builder) →", cls: "btn-emerald", onClick: () => switchView("l3") }]
+              });
+            } else if (q === "l2q2") {
+              addScore(75);
+              if (State.answeredQuestions.has("m1")) markLevelComplete("l2");
+              showExplanation({
+                tone: "success",
+                badge: "Correct! (+75 pts)",
+                title: "Rate vs Maximum Solubility",
+                blocks: [
+                  { type: "correct", label: "Key Distinction", html: "<strong>Stirring</strong> (and smaller particle size) only increases the <strong>rate of dissolving</strong> (how <em>fast</em> it dissolves). Only changing the <strong>temperature</strong> (or solvent) changes the <strong>solubility</strong> (how <em>much</em> can dissolve)!" }
+                ]
+              });
+            } else if (q === "l3salt") {
+              addScore(75);
+              unlockMisconception("m2");
+              if (State.l3.pipelineSolved) markLevelComplete("l3");
+              showExplanation({
+                tone: "success",
+                badge: "🛡 Misconception #2 Busted! (+75 pts)",
+                title: "Filtration Cannot Remove Dissolved Salt!",
+                blocks: [
+                  { type: "correct", label: "Correct Science", html: "Sand &amp; gravel filtration only traps <strong>insoluble impurities</strong> (mud, sand, suspended bits). <strong>Dissolved salt</strong> particles are much smaller than the pores of sand or filter paper and pass straight through!" },
+                  { type: "hk", label: "How To Desalinate", html: "We must use <strong>distillation (蒸餾)</strong> or <strong>reverse osmosis (反滲透)</strong> — test this live in the <strong>Free Simulation Lab</strong>!" }
+                ],
+                cta: [{ label: "Next: Level 4 →", cls: "btn-emerald", onClick: () => switchView("l4") }]
+              });
+            }
+          } else {
+            // Wrong choice → Misconception Alert!
+            SoundFX.wrong();
+            btn.classList.add("wrong");
+            btn.disabled = true;
+            loseLife(q + "_" + val);
+
+            if (q === "m3") {
+              showExplanation({
+                tone: "error",
+                badge: "⚠ Misconception #3 Alert",
+                title: "Wait! Does the Water Cycle Mean Unlimited Fresh Water?",
+                blocks: [
+                  { type: "wrong", label: "What Went Wrong", html: "Thinking the water cycle gives us unlimited fresh water ignores how tiny our drinkable share really is — and ignores water pollution!" },
+                  { type: "correct", label: "The Correct Science", html: "Total water on Earth is fixed: ~97% is salty sea water, ~2.6% is trapped in ice caps/deep groundwater, and <strong>only ~0.4%</strong> is usable fresh water in rivers &amp; lakes. It is extremely limited!" }
+                ]
+              });
+            } else if (q === "m1") {
+              showExplanation({
+                tone: "error",
+                badge: "⚠ Misconception #1 Alert",
+                title: "Dissolving Does NOT Equal Melting!",
+                blocks: [
+                  { type: "wrong", label: "What Went Wrong", html: val === "wrong1"
+                    ? "Sugar does <strong>NOT</strong> melt in warm water! Sugar only melts when heated alone to about <strong>186 °C</strong> — water at 20–80 °C is nowhere near hot enough."
+                    : "No chemical reaction takes place when sugar dissolves — the sugar is still there (you can taste it!) and can be recovered by evaporating the water." },
+                  { type: "correct", label: "The Correct Science", html: "Dissolving is a <strong>physical process</strong> where solute particles disperse <strong>between solvent particles</strong>. Try turning on <strong>Microscopic Zoom</strong> in Level 2 to see it!" }
+                ],
+                tableHtml: `<table class="compare-mini">
+                  <tr><th>Dissolving</th><th>Melting</th></tr>
+                  <tr><td>Solute mixes between solvent particles</td><td>Solid turns to liquid by heat alone</td></tr>
+                  <tr><td>Happens at room temp!</td><td>Requires melting point (ice 0 °C, sugar 186 °C)</td></tr>
+                </table>`
+              });
+            } else if (q === "l2q2") {
+              showExplanation({
+                tone: "error",
+                badge: "⚠ Concept Check",
+                title: "Stirring ≠ Higher Solubility",
+                blocks: [
+                  { type: "wrong", label: "What Went Wrong", html: "Stirring moves dissolved particles away faster, helping remaining crystals dissolve quicker — it does <strong>NOT</strong> increase the maximum grams of sugar water can hold at 20 °C!" },
+                  { type: "correct", label: "Correct Science", html: "Stirring speeds up the <strong>rate of dissolving</strong> only. To dissolve <em>more</em> sugar, raise the <strong>temperature</strong>!" }
+                ]
+              });
+            } else if (q === "l3salt") {
+              showExplanation({
+                tone: "error",
+                badge: "⚠ Misconception #2 Alert",
+                title: "Filtered Sea Water Is NOT Drinkable!",
+                blocks: [
+                  { type: "wrong", label: "What Went Wrong", html: "Many students think sand or filter paper can trap salt from sea water. In reality, dissolved salt passes right through every filter pore!" },
+                  { type: "correct", label: "The Correct Science", html: "<strong>Filtration</strong> removes <strong>INSOLUBLE</strong> impurities only. To remove dissolved salt, you need <strong>distillation</strong> (boiling + condensing steam) or <strong>reverse osmosis</strong>!" }
+                ]
+              });
+            }
+          }
+        });
+      });
+
+      /* -------------------------------------------------------------------
+         10. FREE SIMULATION LAB (FIG 2.34 + SEAWATER CHALLENGE)
+         ------------------------------------------------------------------- */
+      const STAGE_INFO = {
+        source: {
+          title: "Raw Water Sources (原水來源)",
+          badge: "Stage 0 • Intake",
+          body: "Hong Kong mixes <strong>Dongjiang water (東江水, ~70–80%)</strong> from Guangdong with rainwater collected from local <strong>catchments &amp; reservoirs (水塘, ~20–30%)</strong>. Switching to <em>Sea Water</em> injects <strong>3.5% dissolved salt</strong>!",
+          hk: "In Dec 2023, the Tseung Kwan O Desalination Plant (將軍澳海水化淡廠) began supplying a climate-resilient fresh water boost using <strong>reverse osmosis (反滲透)</strong>!"
+        },
+        screens: {
+          title: "1. Screens (隔篩)",
+          badge: "Stage 1 • Physical",
+          body: "Metal bar grids block large floating <strong>insoluble objects</strong> such as tree branches, leaves, weeds, and plastic litter — protecting pumps and sand filters downstream.",
+          hk: "Does <em>not</em> remove fine mud, bacteria, or dissolved mineral salts."
+        },
+        alum: {
+          title: "2. Alum &amp; Rapid Mixing (明礬及快速攪拌)",
+          badge: "Stage 2 • Coagulation",
+          body: "<strong>Alum (明礬)</strong> is added as a coagulant (混凝劑), plus lime (熟石灰) to balance acidity (pH). Tiny suspended mud/clay particles clump together into heavier <strong>flocs (絮凝物)</strong>.",
+          hk: "Try dragging the <strong>Alum Dosage</strong> slider below 30% to see murky water pass straight through!"
+        },
+        sediment: {
+          title: "3. Sedimentation Tank (沉澱池)",
+          badge: "Stage 3 • Gravity",
+          body: "Water moves very slowly inside wide settling tanks. Heavy flocs sink to the bottom by gravity as <strong>sludge (污泥)</strong>, leaving much clearer water near the top.",
+          hk: "Removes most suspended mud and flocs; tiny remaining particles flow to the sand filter."
+        },
+        filter: {
+          title: "4. Sand &amp; Gravel Filtration (砂及礫石過濾)",
+          badge: "Stage 4 • Filtration",
+          body: "Water trickles downward through layers of fine sand, coarse sand, and gravel. Trapped <strong>insoluble impurities</strong> stay behind inside the filter bed.",
+          hk: "<strong>CRITICAL:</strong> Dissolved salt particles pass RIGHT THROUGH sand pores! Filtration CANNOT desalinate sea water."
+        },
+        chlorine: {
+          title: "5. Chlorination &amp; Fluoridation (加氯消毒及加氟化物)",
+          badge: "Stage 5 • Chemical",
+          body: "<strong>Chlorine (氯氣)</strong> kills harmful microorganisms (bacteria/germs). Hong Kong also adds a tiny controlled amount of <strong>fluoride (氟化物)</strong> to strengthen enamel and prevent <strong>tooth decay (預防蛀牙)</strong>.",
+          hk: "Some modern HK plants (like Sha Tin &amp; Tai Po) also use <strong>ozone (臭氧)</strong> for extra disinfection."
+        },
+        distill: {
+          title: "Distillation / Reverse Osmosis (蒸餾 / 反滲透)",
+          badge: "Optional Desalination",
+          body: "<strong>Distillation</strong> boils water into pure water vapour — leaving dissolved salt and impurities behind — then condenses the vapour back into <strong>pure distilled water (0.00% salt)</strong>! <strong>Reverse osmosis</strong> pushes water through ultra-fine membranes that block salt ions.",
+          hk: "Toggle <strong>Distillation Unit: ON</strong> above to turn salty sea water into safe drinking water!"
+        }
+      };
+
+      function inspectLabStage(stageId) {
+        State.lab.selectedStage = stageId;
+        document.querySelectorAll(".plant-stage").forEach((g) => {
+          g.classList.toggle("selected-stage", g.dataset.stage === stageId);
+        });
+        const info = STAGE_INFO[stageId] || STAGE_INFO.source;
+        showExplanation({
+          tone: "info",
+          badge: info.badge,
+          title: info.title,
+          blocks: [
+            { label: "How It Works", html: info.body },
+            { type: "hk", label: "Key Note", html: info.hk }
+          ],
+          terms: [["Coagulant", "混凝劑"], ["Sludge", "污泥"], ["Distillation", "蒸餾"], ["Reverse osmosis", "反滲透"]]
+        });
+      }
+
+      function computeLabWater() {
+        const { source, alum, chlorine, distill } = State.lab;
+        // Clarity curve: peaks around alum 45-75%
+        let clarity = 52;
+        if (alum < 45) clarity = 42 + (alum / 45) * 52;
+        else if (alum <= 75) clarity = 94 + Math.round(((alum - 45) / 30) * 5);
+        else clarity = 96 - Math.round(((alum - 75) / 25) * 8);
+
+        // Microorganisms curve: kills germs efficiently >= 45%
+        let germs = 0;
+        if (chlorine < 45) germs = Math.round(((45 - chlorine) / 45) * 85);
+
+        // Dissolved salt
+        let salt = source === "sea" ? 3.5 : 0.01;
+        if (distill) {
+          salt = 0.0;
+          clarity = 100;
+          germs = 0;
+        }
+
+        const excessAlum = !distill && alum > 85;
+        const excessCl = !distill && chlorine > 80;
+
+        let verdict = "safe", text = "✅ SAFE TO DRINK (Clean Fresh Water)";
+        if (salt >= 0.5) {
+          verdict = "unsafe";
+          text = "🚫 UNSAFE: 3.5% DISSOLVED SALT REMAINS!";
+        } else if (germs > 0) {
+          verdict = "unsafe";
+          text = `🚫 UNSAFE: ${germs} Microorganisms Survive!`;
+        } else if (clarity < 85) {
+          verdict = "warn";
+          text = "⚠ MURKY: Raise Alum to 45–75%!";
+        } else if (excessAlum || excessCl) {
+          verdict = "warn";
+          text = "⚠ Excess Chemicals — Lower Alum/Cl₂!";
+        } else if (distill && source === "sea") {
+          verdict = "safe";
+          text = "✅ SAFE: Pure Distilled Water (0.00% Salt!)";
+        }
+
+        return { clarity, germs, salt, verdict, text, excessAlum, excessCl };
+      }
+
+      function updateLabUI() {
+        const { source, alum, chlorine, fluoride, distill } = State.lab;
+        const alumLbl = alum < 35 ? "Too Low" : alum <= 75 ? "Optimal" : "Too High";
+        const clLbl = chlorine < 40 ? "Too Low" : chlorine <= 75 ? "Optimal" : "Too High";
+        document.getElementById("lab-alum-val").textContent = `${alum}% (${alumLbl})`;
+        document.getElementById("lab-cl-val").textContent = `${chlorine}% (${clLbl})`;
+
+        document.getElementById("svg-src-sub").textContent = source === "sea" ? "Sea Water" : "Dongjiang";
+        document.getElementById("svg-src-sub2").textContent = source === "sea" ? "(Saline!)" : "+ Rain";
+        document.getElementById("svg-salt-tag").textContent = source === "sea" ? "3.5% salt!" : "0.01% salt";
+        document.getElementById("svg-salt-tag").setAttribute("fill", source === "sea" ? "#fb7185" : "#fde68a");
+        document.getElementById("svg-fluoride-lbl").textContent = fluoride ? "+ Fluoride" : "(No Fluoride)";
+        document.getElementById("svg-fluoride-lbl").setAttribute("opacity", fluoride ? "1" : "0.4");
+
+        const dGrp = document.getElementById("svg-distill-group");
+        dGrp.setAttribute("opacity", distill ? "1" : "0.45");
+        document.getElementById("svg-distill-state").textContent = distill ? "ACTIVE ✓" : "BYPASSED";
+        document.getElementById("svg-distill-state").setAttribute("fill", distill ? "#34d399" : "#a5b4fc");
+
+        // Water tint inside sedimentation SVG
+        const sedW = document.getElementById("svg-sed-water");
+        sedW.setAttribute("fill", alum < 35 ? "#92400e" : alum <= 75 ? "#0284c7" : "#64748b");
+
+        const res = computeLabWater();
+        document.getElementById("out-clarity").textContent = `${res.clarity}%`;
+        document.getElementById("out-germs").textContent = `${res.germs}`;
+        document.getElementById("out-germs").style.color = res.germs > 0 ? "var(--coral)" : "var(--emerald)";
+        document.getElementById("out-salt").textContent = `${res.salt.toFixed(2)}%`;
+        document.getElementById("out-salt").style.color = res.salt >= 0.5 ? "var(--coral)" : "var(--cyan)";
+
+        const vEl = document.getElementById("out-verdict");
+        vEl.textContent = res.text;
+        vEl.className = `verdict-banner verdict-${res.verdict}`;
+
+        if (source === "sea" && distill && !State.lab.seaChallengeAwarded) {
+          State.lab.seaChallengeAwarded = true;
+          addScore(100);
+          markLevelComplete("lab");
+          unlockMisconception("m2");
+          SoundFX.fanfare();
+          showExplanation({
+            tone: "success",
+            badge: "Sea Water Challenge Solved! (+100 Bonus)",
+            title: "Distillation Removed the Dissolved Salt!",
+            blocks: [
+              { type: "correct", label: "Pure Science", html: "Boiling turns water into steam while <strong>salt stays behind</strong>. Condensing the steam produces <strong>0.00% salt distilled water</strong>!" },
+              { type: "hk", label: "Hong Kong Engineering", html: "Real desalination plants like HK's <strong>Tseung Kwan O Desalination Plant</strong> use <strong>reverse osmosis (反滲透)</strong> because it uses less energy than boiling massive volumes of sea water!" }
+            ]
+          });
+        }
+      }
+
+      const germDots = Array.from({ length: 28 }, () => ({
+        x: Math.random(), y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.015, vy: (Math.random() - 0.5) * 0.015
+      }));
+
+      function drawOutputGlass(t) {
+        const res = fitCanvas(document.getElementById("canvas-output"));
+        if (!res) return;
+        const { ctx, w, h } = res;
+        const data = computeLabWater();
+
+        ctx.clearRect(0, 0, w, h);
+        // Water body color reflects clarity
+        const mudAmt = Math.max(0, (100 - data.clarity) / 100);
+        const r = Math.round(14 + mudAmt * 120);
+        const g = Math.round(165 - mudAmt * 65);
+        const b = Math.round(233 - mudAmt * 170);
+
+        const gx = w * 0.16, gw = w * 0.68, gy = 18, gh = h - 26;
+        ctx.fillStyle = `rgba(${r},${g},${b},0.65)`;
+        ctx.fillRect(gx, gy + 12, gw, gh - 12);
+
+        // Dissolved salt crystal icons (white sparkling diamonds)
+        if (data.salt >= 0.5) {
+          ctx.fillStyle = "#fde68a";
+          for (let i = 0; i < 20; i++) {
+            const sx = gx + 12 + ((i * 29 + Math.sin(t * 0.002 + i) * 14) % (gw - 24));
+            const sy = gy + 24 + ((i * 19) % (gh - 34));
+            ctx.font = "800 9px Segoe UI, sans-serif";
+            ctx.fillText("NaCl", sx - 6, sy);
+          }
+        }
+
+        // Bouncing microorganisms if chlorine too low
+        const numGerms = Math.min(germDots.length, Math.ceil(data.germs / 4));
+        for (let i = 0; i < numGerms; i++) {
+          const d = germDots[i];
+          d.x += d.vx; d.y += d.vy;
+          if (d.x < 0.05 || d.x > 0.95) d.vx *= -1;
+          if (d.y < 0.1 || d.y > 0.92) d.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(gx + d.x * gw, gy + 12 + d.y * (gh - 18), 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#fb7185";
+          ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+
+        // Glass outline
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(gx, gy, gw, gh);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(State.lab.source === "sea" ? (State.lab.distill ? "DISTILLED SEA WATER" : "FILTERED SEA WATER") : "TREATED FRESH WATER", w / 2, 13);
+        ctx.textAlign = "left";
+      }
+
+      document.querySelectorAll(".plant-stage").forEach((g) => {
+        g.addEventListener("click", () => {
+          SoundFX.click();
+          inspectLabStage(g.dataset.stage);
+        });
+      });
+
+      document.getElementById("lab-src-fresh").addEventListener("click", () => {
+        SoundFX.click();
+        State.lab.source = "fresh";
+        document.getElementById("lab-src-fresh").className = "btn btn-primary btn-sm";
+        document.getElementById("lab-src-sea").className = "btn btn-danger-outline btn-sm";
+        updateLabUI();
+        inspectLabStage("source");
+      });
+
+      document.getElementById("lab-src-sea").addEventListener("click", () => {
+        SoundFX.water();
+        State.lab.source = "sea";
+        State.lab.distill = false;
+        document.getElementById("lab-distill-toggle").classList.remove("on");
+        document.getElementById("lab-distill-toggle").textContent = "⚗️ Distillation Unit: OFF";
+        document.getElementById("lab-src-sea").className = "btn btn-primary btn-sm";
+        document.getElementById("lab-src-fresh").className = "btn btn-secondary btn-sm";
+        updateLabUI();
+        showExplanation({
+          tone: "warn",
+          badge: "Sea Water Challenge Active!",
+          title: "Can HK's 5-Step Plant Make Sea Water Drinkable?",
+          blocks: [
+            { label: "Your Experiment", html: "Even if you set <strong>Alum = 60%</strong> and <strong>Chlorine = 55%</strong> (100% clarity, 0 germs!), look at the <strong>Salt</strong> meter in the output glass: <strong>3.50% NaCl remains!</strong>" },
+            { type: "correct", label: "Try Both!", html: "Click <strong>Test Drinkability!</strong> to see why filtered sea water fails, then switch <strong>Distillation Unit: ON</strong> to remove dissolved salt!" }
+          ]
+        });
+      });
+
+      document.getElementById("lab-distill-toggle").addEventListener("click", (e) => {
+        SoundFX.water();
+        State.lab.distill = !State.lab.distill;
+        e.currentTarget.classList.toggle("on", State.lab.distill);
+        e.currentTarget.textContent = `⚗️ Distillation Unit: ${State.lab.distill ? "ON" : "OFF"}`;
+        updateLabUI();
+      });
+
+      document.getElementById("lab-alum-slider").addEventListener("input", (e) => {
+        State.lab.alum = Number(e.target.value);
+        updateLabUI();
+      });
+
+      document.getElementById("lab-cl-slider").addEventListener("input", (e) => {
+        State.lab.chlorine = Number(e.target.value);
+        updateLabUI();
+      });
+
+      document.getElementById("lab-fluoride-toggle").addEventListener("click", (e) => {
+        SoundFX.click();
+        State.lab.fluoride = !State.lab.fluoride;
+        e.currentTarget.classList.toggle("on", State.lab.fluoride);
+        e.currentTarget.textContent = `🦷 Fluoridation: ${State.lab.fluoride ? "ON" : "OFF"}`;
+        updateLabUI();
+      });
+
+      document.getElementById("lab-drink-test-btn").addEventListener("click", () => {
+        const data = computeLabWater();
+        if (data.salt >= 0.5) {
+          SoundFX.wrong();
+          unlockMisconception("m2");
+          showExplanation({
+            tone: "error",
+            badge: "⚠ Misconception #2 Caught!",
+            title: "Filtered Sea Water Is NOT Drinkable!",
+            blocks: [
+              { type: "wrong", label: "What Went Wrong", html: "You tried drinking filtered sea water! Even though sand filtration removed mud and chlorine killed germs, <strong>3.5% dissolved salt</strong> passed right through the filter." },
+              { type: "correct", label: "The Correct Science", html: "Filtration removes <strong>INSOLUBLE</strong> impurities only. Drinking salty water actually dehydrates your body! Turn on the <strong>Distillation Unit</strong> (or use <strong>reverse osmosis</strong>) to separate salt from water." }
+            ]
+          });
+        } else if (data.verdict === "safe") {
+          SoundFX.correct();
+          showExplanation({
+            tone: "success",
+            badge: "Drinkability Test Passed ✓",
+            title: "Crystal Clear &amp; Safe!",
+            blocks: [{ type: "correct", label: "Lab Result", html: `Clarity: <strong>${data.clarity}%</strong> | Microorganisms: <strong>0</strong> | Salt: <strong>${data.salt.toFixed(2)}%</strong>. ${State.lab.fluoride ? "Fluoride is ON to help protect teeth!" : "Note: Fluoridation is currently OFF."}` }]
+          });
+        } else {
+          SoundFX.wrong();
+          showExplanation({
+            tone: "warn",
+            badge: "Needs Adjustment",
+            title: "Not Safe to Drink Yet!",
+            blocks: [{ label: "Fix Required", html: data.text + " Adjust <strong>Alum (45–75%)</strong> and <strong>Chlorine (45–70%)</strong>, then test again!" }]
+          });
+        }
+      });
+
+      /* -------------------------------------------------------------------
+         11. MODALS, NAVIGATION, GLOBAL CONTROLS & KEYBOARD SUPPORT
+         ------------------------------------------------------------------- */
+      function openSummaryModal() {
+        const s = State.score;
+        let letter = "C", sub = "Apprentice Guardian — keep exploring the right-side science cards!";
+        if (s >= 900) { letter = "S"; sub = "Master Hydro-Guardian — Hong Kong Water Expert!"; }
+        else if (s >= 750) { letter = "A"; sub = "Chief Water Engineer — outstanding mastery of Unit 2!"; }
+        else if (s >= 550) { letter = "B"; sub = "Water Specialist — solid science reasoning!"; }
+
+        document.getElementById("rating-letter").textContent = letter;
+        document.getElementById("rating-subtitle").textContent = sub;
+        document.getElementById("sum-score").textContent = s.toLocaleString();
+        document.getElementById("sum-lives").textContent = `${State.lives} / ${MAX_LIVES}`;
+        const mCount = ["m1", "m2", "m3"].filter((k) => State.misconceptions[k]).length;
+        document.getElementById("sum-misc").textContent = `${mCount} / 3`;
+
+        const names = [
+          ["l1", "L1: Water Cycle"],
+          ["l2", "L2: Dissolving Lab"],
+          ["l3", "L3: HK Treatment"],
+          ["l4", "L4: Pollution Patrol"],
+          ["lab", "Lab: Sea Water Challenge"]
+        ];
+        document.getElementById("sum-levels-list").innerHTML = names.map(([k, n]) =>
+          `<div style="padding:6px 8px;border-radius:8px;background:#0d1627;border:1px solid ${State.levelsCompleted[k] ? "#34d399" : "#253653"};display:flex;justify-content:space-between;">
+            <span>${n}</span><span style="color:${State.levelsCompleted[k] ? "#34d399" : "#94a3b8"};font-weight:800;">${State.levelsCompleted[k] ? "✓ Done" : "In progress"}</span>
+          </div>`
+        ).join("");
+
+        document.getElementById("summary-modal").classList.remove("hidden");
+      }
+
+      function toggleZh() {
+        State.showZh = !State.showZh;
+        document.body.classList.toggle("hide-zh", !State.showZh);
+        const btn1 = document.getElementById("btn-zh-toggle");
+        const btn2 = document.getElementById("start-zh-toggle");
+        btn1.classList.toggle("active", State.showZh);
+        btn2.classList.toggle("active", State.showZh);
+        btn1.textContent = State.showZh ? "🌐 中文提示" : "🌐 EN Only";
+        btn2.innerHTML = State.showZh ? "🌐 Bilingual Hints: ON <span class='zh'>中英對照</span>" : "🌐 Bilingual Hints: OFF";
+      }
+
+      function fullResetGame() {
+        State.score = 0;
+        State.lives = MAX_LIVES;
+        State.penalizedQuestions.clear();
+        State.answeredQuestions.clear();
+        State.misconceptions = { m1: false, m2: false, m3: false };
+        State.levelsCompleted = { l1: false, l2: false, l3: false, l4: false, lab: false };
+        State.l1 = { triggered: new Set(), statesSeen: new Set(["liquid"]), temp: 25, focusIdx: 0 };
+        State.l2 = { temp: 20, stir: 1, stirBoost: 0, sugarAdded: 0, dissolved: 0, zoom: false, dissolvedGoalAwarded: false };
+        State.l3 = { showRemoves: false, selectedCardId: null, slots: [null, null, null, null, null], pipelineSolved: false };
+        State.l4 = { selectedSource: null, matched: new Set(), selectedConserve: new Set(), conserveSolved: false };
+        State.lab.seaChallengeAwarded = false;
+
+        DOM.hudScore.textContent = "0";
+        renderLives();
+        updateShields();
+        document.getElementById("wc-status-txt").textContent = "0 / 3 triggered";
+        document.getElementById("l1-states-badge").textContent = "States explored: 1 / 3";
+        document.getElementById("l1-temp-slider").value = 25;
+        updateL1Temp(25);
+        wcAnimLayer.innerHTML = "";
+        updateL2Metrics();
+        document.querySelectorAll(".quiz-opt").forEach((b) => { b.disabled = false; b.classList.remove("correct", "wrong"); });
+        shuffleStepOrder();
+        renderL3Builder();
+        document.querySelectorAll(".match-btn").forEach((b) => { b.disabled = false; b.classList.remove("active-source", "matched", "wrong-flash"); });
+        document.querySelectorAll("#plume-waste, #plume-solid, #plume-oil").forEach((p) => { p.style.opacity = ""; });
+        document.getElementById("hk-clean-msg").textContent = "0 / 3 cleaned";
+        document.querySelectorAll(".conserve-item").forEach((b) => b.classList.remove("selected", "good", "bad"));
+        document.getElementById("l4-match-pill").textContent = "Select a source";
+        document.getElementById("l4-match-pill").className = "status-pill";
+        updateLabUI();
+        document.getElementById("lives-modal").classList.add("hidden");
+        document.getElementById("summary-modal").classList.add("hidden");
+        switchView("l1");
+      }
+
+      document.querySelectorAll(".nav-tab").forEach((t) => {
+        t.addEventListener("click", () => switchView(t.dataset.view));
+      });
+
+      document.getElementById("btn-zh-toggle").addEventListener("click", toggleZh);
+      document.getElementById("start-zh-toggle").addEventListener("click", toggleZh);
+      document.getElementById("btn-sound-toggle").addEventListener("click", (e) => {
+        const next = !SoundFX.isEnabled();
+        SoundFX.setEnabled(next);
+        e.currentTarget.classList.toggle("active", next);
+        e.currentTarget.textContent = next ? "🔊 SFX" : "🔇 Muted";
+      });
+      document.getElementById("btn-help").addEventListener("click", () => {
+        document.getElementById("start-overlay").classList.remove("hidden");
+      });
+      document.getElementById("btn-summary").addEventListener("click", openSummaryModal);
+
+      document.getElementById("start-play-btn").addEventListener("click", () => {
+        SoundFX.click();
+        document.getElementById("start-overlay").classList.add("hidden");
+        switchView("l1");
+      });
+      document.getElementById("start-lab-btn").addEventListener("click", () => {
+        SoundFX.click();
+        document.getElementById("start-overlay").classList.add("hidden");
+        switchView("lab");
+      });
+
+      document.getElementById("lives-refill-btn").addEventListener("click", () => {
+        SoundFX.water();
+        State.lives = MAX_LIVES;
+        renderLives();
+        document.getElementById("lives-modal").classList.add("hidden");
+      });
+      document.getElementById("lives-restart-btn").addEventListener("click", fullResetGame);
+
+      document.getElementById("sum-close-btn").addEventListener("click", () => document.getElementById("summary-modal").classList.add("hidden"));
+      document.getElementById("sum-lab-btn").addEventListener("click", () => {
+        document.getElementById("summary-modal").classList.add("hidden");
+        switchView("lab");
+      });
+      document.getElementById("sum-replay-btn").addEventListener("click", fullResetGame);
+
+      // Keyboard Support (Arrow Keys + Spacebar + Escape)
+      const wcStageIds = ["evap", "cond", "rain"];
+      const wcHotspotIds = ["hs-evap", "hs-cond", "hs-rain"];
+      const pSrcList = ["waste", "solid", "oil"];
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.getElementById("start-overlay").classList.add("hidden");
+          document.getElementById("summary-modal").classList.add("hidden");
+          return;
+        }
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "BUTTON" || tag === "TEXTAREA") return;
+
+        if (State.view === "l1") {
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            State.l1.focusIdx = (State.l1.focusIdx + (e.key === "ArrowRight" ? 1 : 2)) % 3;
+            wcHotspotIds.forEach((id, i) => {
+              document.getElementById(id).classList.toggle("kb-focus", i === State.l1.focusIdx);
+            });
+          } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            const sl = document.getElementById("l1-temp-slider");
+            const next = Math.max(-20, Math.min(120, State.l1.temp + (e.key === "ArrowUp" ? 10 : -10)));
+            sl.value = next;
+            updateL1Temp(next);
+          } else if (e.key === " ") {
+            e.preventDefault();
+            triggerWaterCycleStage(wcStageIds[State.l1.focusIdx]);
+          }
+        } else if (State.view === "l2" && e.key === " ") {
+          e.preventDefault();
+          SoundFX.water();
+          State.l2.stirBoost = Math.min(3.5, State.l2.stirBoost + 2.2);
+        } else if (State.view === "l4" && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+          e.preventDefault();
+          const avail = pSrcList.filter((s) => !State.l4.matched.has(s));
+          if (avail.length === 0) return;
+          const idx = avail.indexOf(State.l4.selectedSource);
+          const next = avail[(idx + (e.key === "ArrowRight" ? 1 : avail.length - 1)) % avail.length];
+          selectPollutionSource(next);
+        }
+      });
+
+      /* -------------------------------------------------------------------
+         12. MAIN ANIMATION LOOP & WINDOW.ONLOAD INIT
+         ------------------------------------------------------------------- */
+      let lastTime = 0;
+
+      function mainLoop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+        lastTime = timestamp;
+
+        try {
+          if (State.view === "l1") {
+            drawStatesCanvas(timestamp);
+          } else if (State.view === "l2") {
+            stepDissolveSim(dt);
+            drawDissolveCanvas(timestamp);
+            if (Math.floor(timestamp / 120) !== Math.floor((timestamp - dt * 1000) / 120)) {
+              updateL2Metrics();
+            }
+          } else if (State.view === "lab") {
+            drawOutputGlass(timestamp);
+          }
+        } catch (err) {
+          console.error("Simulation render error:", err);
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.onload = function () {
+        renderLives();
+        updateShields();
+        updateTabs();
+        shuffleStepOrder();
+        renderL3Builder();
+        updateL2Metrics();
+        updateLabUI();
+        pushDefaultExplanationForView("l1");
+        resizeAllVisibleCanvases();
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
